@@ -1,0 +1,62 @@
+# NLP Applications (AIMLCZG519) – Assignment 1, Problem Statement 4
+## Intelligent Spell Checker with Domain-Adaptive Grammar Correction
+
+Web-based spell checker (Flask + HTML/JS) with noisy-channel candidate ranking, trigram context,
+real-word error detection, terminology protection and confidence-gated corrections (Task A), extended
+with a rule-based grammar checker and domain-adaptive correction for **healthcare** and **software
+documentation** (Task B).
+
+### 1. Quick start (BITS Prayogshala Virtual Lab / any Linux, macOS or Windows machine)
+```bash
+cd NLPA1_PS4
+python3 -m venv .venv && source .venv/bin/activate        # optional
+pip install -r requirements.txt
+python scripts/build_resources.py     # downloads NLTK data, builds resources/cache (~30 s, once)
+python app.py                         # http://127.0.0.1:5000
+python app.py --host 0.0.0.0 --port 8080    # if the lab VM is reached from another browser
+```
+Requirements: Python ≥ 3.9, ~400 MB RAM, internet only for the one-time `pip` / NLTK download.
+The Hunspell en_US dictionary is bundled in `resources/hunspell/` (no system package needed).
+*If NLTK downloads are blocked by a proxy that NLTK refuses, set `NLTK_ALLOW_PROXIED_URLOPEN=1`.*
+
+Reproduce **all** experiments: `bash run_all.sh` (outputs in `results/`).
+
+### 2. Using the web app
+1. Type/paste text (several sentences) or pick a sample; choose the domain (auto / general / healthcare / software) and threshold τ.
+2. **Check text** – errors are highlighted (red non-word, blue real-word, green grammar, amber low-confidence, dotted = protected term).
+3. Click a word → ranked candidates with P(x|w), context log-probability, score and posterior → **Accept**, **Reject**, click a row to **select an alternative**, or **Add to dictionary**.
+4. Original and corrected text are shown on the page **and printed in the terminal**; **Finalize & log** prints the user-reviewed text and stores decisions in `results/user_feedback.jsonl`.
+
+### 3. Repository layout
+| Path | Content |
+|---|---|
+| `app.py`, `templates/`, `static/` | Flask backend, HTML / JavaScript / CSS frontend |
+| `spellcore/tokenizer.py` | span-preserving tokenizer |
+| `spellcore/resources.py` | lexicon (wordfreq ∩ Hunspell), Metaphone index, n-gram counts |
+| `spellcore/lm.py` | interpolated trigram LM; domain-mixture LM |
+| `spellcore/channel.py` | weighted Damerau-Levenshtein channel model + phonetic bonus |
+| `spellcore/candidates.py` | edit-1/2, phonetic, split candidates |
+| `spellcore/checker.py` | intelligent checker: protection, detection, ranking, decision |
+| `spellcore/baseline.py` | conventional dictionary + edit-distance baseline; pyspellchecker wrapper |
+| `spellcore/grammar.py` | grammar checker (ART, SVA, MOD, REP) |
+| `spellcore/domain.py` | domain profiles (lexicon, domain LM, candidates, article rule, thresholds), Naive Bayes domain classifier |
+| `spellcore/metrics.py`, `spellcore/pipeline.py` | metrics; system factories |
+| `resources/` | confusion sets, domain lexicons & development corpora, initialisms, Hunspell dictionary |
+| `data/` | labelled datasets: `taskA_eval.csv` (45), `taskA_dev.csv` (24), `taskB_eval.csv` (24), `taskB_dev.csv` (12) |
+| `scripts/` | dataset creation, tuning, evaluations, screenshots, notebook / report builders |
+| `results/` | all metrics CSVs and charts |
+| `screenshots/` | application workflow, domain corrections, failure cases, terminal |
+| `docs/` | architecture and pipeline diagrams (Graphviz sources + PNG) |
+| `NLPA1_PS4_Code_and_Output.(pdf/html/ipynb)` | all code with executed output |
+| `NLPA1_PS4_Technical_Report.(pdf/html)` | technical report |
+
+### 4. Headline results
+| | Correction acc. | False corr. rate | F1 (detection) |
+|---|---|---|---|
+| Task A baseline (dict + edit distance) | 61.4% | 3.9% | 0.667 |
+| Task A proposed | **84.1%** | **0.0%** | **0.909** |
+
+| Task B (24 sentences) | Correction acc. | False corr. rate | Term preservation | Semantic preservation |
+|---|---|---|---|---|
+| Strategy 1 – general | 52.6% | 4.2% | 91.3% | 70.8% |
+| Strategy 2 – domain-adaptive | **84.2%** | **0.0%** | **100%** | **100%** |

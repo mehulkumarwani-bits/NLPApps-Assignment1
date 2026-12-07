@@ -1,0 +1,8 @@
+id,category,original,expected,Proposed_output,Proposed_missed,Proposed_wrong,Proposed_unnecessary
+A09,RW,Their going to the market this afternoon.,They're going to the market this afternoon.,Their going to the market this afternoon.,Their (exp They're),,
+A12,RW,The dog wagged it's tail happily.,The dog wagged its tail happily.,The dog wagged it's tail happily.,it's (exp its),,
+A14,RW,Please except my apology for the delay.,Please accept my apology for the delay.,Please except my apology for the delay.,except (exp accept),,
+A16,RW,The new law will effect thousands of workers.,The new law will affect thousands of workers.,The new law will effect thousands of workers.,effect (exp affect),,
+A20,MULTI,The resturant was to crowded for us.,The restaurant was too crowded for us.,The restaurant was to crowded for us.,to (exp too),,
+A24,AMB,The acress gave a stunning performance.,The actress gave a stunning performance.,The across gave a stunning performance.,,acress->across (exp actress),
+A27,AMB,The plane landed after a long fligt.,The plane landed after a long flight.,The plane landed after a long list.,,fligt->list (exp flight),

@@ -1,0 +1,18 @@
+# Core application
+Flask>=3.0
+nltk>=3.8
+wordfreq>=3.0
+jellyfish>=1.0
+spylls>=0.1.7          # pure-Python Hunspell (dictionary bundled in resources/hunspell)
+# Baselines / existing products compared in the report
+pyspellchecker>=0.8
+textblob>=0.17
+symspellpy>=6.7
+autocorrect>=2.6
+# Evaluation, plots, notebook
+matplotlib>=3.7
+pandas>=2.0
+jupyter
+nbconvert
+# Optional - only for regenerating screenshots
+playwright>=1.40

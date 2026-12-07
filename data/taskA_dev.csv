@@ -1,0 +1,25 @@
+id,category,original,expected
+D01,NW,I recieved your mesage yesterday.,I received your message yesterday.
+D02,NW,The begining of the film was boring.,The beginning of the film was boring.
+D03,NW,She is a very inteligent student.,She is a very intelligent student.
+D04,NW,The enviroment must be protected.,The environment must be protected.
+D05,NW,We will discus the plan tomorow.,We will discuss the plan tomorrow.
+D06,RW,There car is parked outside.,Their car is parked outside.
+D07,RW,I need to by some milk.,I need to buy some milk.
+D08,RW,Can you here the music?,Can you hear the music?
+D09,RW,She is to tired to work.,She is too tired to work.
+D10,RW,The principle of the school spoke.,The principal of the school spoke.
+D11,RW,This is quiet a surprise.,This is quite a surprise.
+D12,MULTI,Thier freinds arrived erly.,Their friends arrived early.
+D13,MULTI,I dont no the answer.,I dont know the answer.
+D14,AMB,The cat sat on the mta.,The cat sat on the mat.
+D15,AMB,He drank a glass of mlik.,He drank a glass of milk.
+D16,PN,Ananya works at Wipro in Chennai.,Ananya works at Wipro in Chennai.
+D17,PN,We use GitHub and Jira every day.,We use GitHub and Jira every day.
+D18,OK,The children played in the garden.,The children played in the garden.
+D19,OK,He knew the new rules by heart.,He knew the new rules by heart.
+D20,OK,We walked through the park after dinner.,We walked through the park after dinner.
+D21,OK,It is too late to change the plan now.,It is too late to change the plan now.
+D22,OK,The weather was lovely last weekend.,The weather was lovely last weekend.
+D23,OK,They're waiting for us at the station.,They're waiting for us at the station.
+D24,OK,Its color changed after the rain.,Its color changed after the rain.

@@ -1,0 +1,8 @@
+product,correction_accuracy,false_correction_rate,term_preservation,semantic_preservation,sentence_accuracy,false_corrections
+Hunspell en_US (spylls),0.3684,0.088,0.587,0.4167,0.25,19
+pyspellchecker,0.4211,0.0972,0.5435,0.2917,0.1667,21
+TextBlob,0.3158,0.1481,0.413,0.1667,0.0417,32
+SymSpell,0.4211,0.1157,0.5,0.2917,0.125,25
+autocorrect,0.4737,0.0648,0.7391,0.5417,0.3333,14
+Our Strategy 1 (general),0.5263,0.0417,0.913,0.7083,0.375,9
+Our Strategy 2 (domain-adaptive),0.8421,0.0,1.0,1.0,0.875,0

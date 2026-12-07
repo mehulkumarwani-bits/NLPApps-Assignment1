@@ -1,0 +1,70 @@
+Patient is a 64 y/o male with hx of HTN and DM who presents with chest pain.
+Pt c/o SOB on exertion for the past three days.
+The patient denies fever, chills or night sweats.
+Vitals stable, afebrile, BP 132/84, HR 88, SpO2 96% on room air.
+Lungs clear to auscultation bilaterally, no wheezes or crackles.
+Abd soft, nontender, nondistended, bowel sounds present.
+Continue metformin 500 mg po bid with meals.
+Start lisinopril 10 mg po daily and recheck the BMP in one week.
+The dose of insulin was titrated according to the sliding scale.
+The dose was reduced because of the low eGFR.
+Increase the dose of furosemide if the edema worsens.
+Give ondansetron 4 mg iv q6h prn for nausea.
+Acetaminophen 650 mg po q6h prn for pain or fever.
+Patient was kept NPO after midnight for the procedure.
+An MRI of the brain was ordered to rule out stroke.
+An ECG showed sinus tachycardia without acute ST changes.
+A CT scan of the abdomen showed no acute pathology.
+An HbA1c of 8.2 suggests poor glycemic control.
+A UTI was suspected and a urine culture was sent.
+The injection site was clean with no erythema.
+Monitor the IV site for signs of infiltration.
+The patient tolerated the procedure well with no complications.
+The patient was discharged home in stable condition.
+Discharge instructions were reviewed with the patient and family.
+Patients with CKD require careful adjustment of the dose.
+All patients were screened for sepsis on arrival in the ED.
+The nurse checked the vitals every four hours.
+Labs showed a mild elevation in creatinine.
+Troponin was negative times two.
+The patient has a positive blood culture and was started on vancomycin.
+A positive test result was communicated to the physician.
+The wound shows a small amount of serous discharge.
+Heparin was held because of the planned surgery.
+Warfarin was stopped and the INR will be rechecked tomorrow.
+Pain is well controlled on the current regimen.
+Patient reports pain of 6 out of 10 in the lower back.
+The patient was advised to take the medication with food.
+Encourage ambulation and incentive spirometry after surgery.
+Follow up with the cardiology clinic in two weeks.
+Blood glucose was monitored before meals and at bedtime.
+The patient is allergic to penicillin and develops a rash.
+No known drug allergies were documented.
+Oxygen was weaned to two liters by nasal cannula.
+The patient was intubated in the ICU for respiratory failure.
+The patient was extubated on day three without difficulty.
+Chest x-ray showed bilateral infiltrates consistent with pneumonia.
+Ceftriaxone was started for community acquired pneumonia.
+Hypoglycemia was treated with oral glucose.
+Anticoagulation was started for a new DVT in the left leg.
+Bilateral lower extremity edema was noted on examination.
+The patient remains hemodynamically stable on the ward.
+Physical therapy evaluated the patient for safe discharge.
+The pt was counselled on smoking cessation.
+Hx of CAD s/p stent in 2019.
+Patient is on atorvastatin 40 mg po qhs for hyperlipidemia.
+Prednisone will be tapered over two weeks.
+Check a CBC and CMP in the morning.
+The pt is ambulating independently in the hallway.
+Repeat the ECG if chest pain recurs.
+Continue the current dose and reassess in the morning.
+The patient's sats dropped to 88% on room air overnight.
+Wean oxygen to keep sats above 92%.
+Patient was given a bolus of normal saline for hypotension.
+The infusion rate was adjusted per protocol.
+An EKG was obtained on arrival.
+Please give the patient a dose of ibuprofen with food.
+The surgeon reviewed the CT and recommended observation.
+The patient was transferred from the ICU to the ward.
+Stat labs were drawn and sent to the lab.
+The patient's mental status is at baseline.

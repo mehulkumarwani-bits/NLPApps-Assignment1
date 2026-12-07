@@ -1,0 +1,46 @@
+id,category,original,expected,error_note,n_errors
+A01,NW,I will recieve the documents by Friday.,I will receive the documents by Friday.,transposition,1
+A02,NW,The goverment announced a new policy yesterday.,The government announced a new policy yesterday.,deletion,1
+A03,NW,We need to acommodate more guests this year.,We need to accommodate more guests this year.,deletion,1
+A04,NW,He definately wants to join the team.,He definitely wants to join the team.,substitution,1
+A05,NW,The comittee will meet on Monday.,The committee will meet on Monday.,deletion,1
+A06,NW,Please seperate the old files from the new ones.,Please separate the old files from the new ones.,substitution,1
+A07,NW,The meeting lasted untill midnight.,The meeting lasted until midnight.,insertion,1
+A08,NW,It was an embarasing moment for everyone.,It was an embarrassing moment for everyone.,deletion x2,1
+A09,RW,Their going to the market this afternoon.,They're going to the market this afternoon.,homophone,1
+A10,RW,I would like a peace of cake.,I would like a piece of cake.,homophone,1
+A11,RW,She could not decide weather to stay or leave.,She could not decide whether to stay or leave.,homophone,1
+A12,RW,The dog wagged it's tail happily.,The dog wagged its tail happily.,apostrophe,1
+A13,RW,He is taller then his brother.,He is taller than his brother.,near-homophone,1
+A14,RW,Please except my apology for the delay.,Please accept my apology for the delay.,near-homophone,1
+A15,RW,We will meet again next weak.,We will meet again next week.,homophone,1
+A16,RW,The new law will effect thousands of workers.,The new law will affect thousands of workers.,near-homophone,1
+A17,MULTI,Teh studnets were reddy for the exam.,The students were ready for the exam.,,3
+A18,MULTI,I beleive their is a problm with the sistem.,I believe there is a problem with the system.,,4
+A19,MULTI,We recieved you're letter last weak.,We received your letter last week.,,3
+A20,MULTI,The resturant was to crowded for us.,The restaurant was too crowded for us.,,2
+A21,MULTI,Pleese chek the adress before sending.,Please check the address before sending.,,3
+A22,MULTI,His freind lent him a peice of paper.,His friend lent him a piece of paper.,,2
+A23,MULTI,The wether was beutiful during our vacaton.,The weather was beautiful during our vacation.,,3
+A24,AMB,The acress gave a stunning performance.,The actress gave a stunning performance.,across/actress/access,1
+A25,AMB,He put the book on the tabel.,He put the book on the table.,table/label/tabla,1
+A26,AMB,She bought a new dres for the party.,She bought a new dress for the party.,dress/dries/dyes,1
+A27,AMB,The plane landed after a long fligt.,The plane landed after a long flight.,flight/fight/flit,1
+A28,AMB,Please sit on the chiar.,Please sit on the chair.,chair/choir,1
+A29,AMB,He wants to lern French.,He wants to learn French.,learn/lean/fern,1
+A30,AMB,The thief tried to stael the car.,The thief tried to steal the car.,steal/steel/stall,1
+A31,PN,Satya Nadella spoke about Azure at the conference in Hyderabad.,Satya Nadella spoke about Azure at the conference in Hyderabad.,names,0
+A32,PN,We deployed the service on Kubernetes using Helm charts.,We deployed the service on Kubernetes using Helm charts.,tech,0
+A33,PN,The patient was prescribed metformin and atorvastatin.,The patient was prescribed metformin and atorvastatin.,drugs,0
+A34,PN,Our team uses PyTorch and TensorFlow for NLP research.,Our team uses PyTorch and TensorFlow for NLP research.,mixed case,0
+A35,PN,Priyanka visited Thiruvananthapuram with her friend Aarav last summer.,Priyanka visited Thiruvananthapuram with her friend Aarav last summer.,Indian names,0
+A36,PN,The HbA1c test and the eGFR were normal.,The HbA1c test and the eGFR were normal.,alphanumeric,0
+A37,PN,Rahul recieved an email from BITS Pilani about the WILP program.,Rahul received an email from BITS Pilani about the WILP program.,PN + error,1
+A38,OK,The quick brown fox jumps over the lazy dog.,The quick brown fox jumps over the lazy dog.,,0
+A39,OK,She went to the market to buy some fresh vegetables.,She went to the market to buy some fresh vegetables.,,0
+A40,OK,There are two reasons why the project was delayed.,There are two reasons why the project was delayed.,,0
+A41,OK,"It is quite cold outside, so wear a warm jacket.","It is quite cold outside, so wear a warm jacket.",,0
+A42,OK,"Their house is near the river, and they love it there.","Their house is near the river, and they love it there.",,0
+A43,OK,I would rather walk than take the bus today.,I would rather walk than take the bus today.,,0
+A44,OK,The effect of the new policy will be visible next year.,The effect of the new policy will be visible next year.,,0
+A45,OK,Your keys are on the table by the door.,Your keys are on the table by the door.,,0

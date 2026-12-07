@@ -1,0 +1,19 @@
+system,category,n_sentences,errors,correction_accuracy,false_corrections,sentence_accuracy
+Baseline (dict+edit distance),NW,8,8,1.0,2,0.75
+Baseline (dict+edit distance),RW,8,8,0.0,0,0.0
+Baseline (dict+edit distance),MULTI,7,20,0.7,0,0.2857
+Baseline (dict+edit distance),AMB,7,7,0.5714,0,0.5714
+Baseline (dict+edit distance),PN,7,1,1.0,10,0.2857
+Baseline (dict+edit distance),OK,8,0,0.0,0,1.0
+pyspellchecker,NW,8,8,1.0,0,1.0
+pyspellchecker,RW,8,8,0.0,0,0.0
+pyspellchecker,MULTI,7,20,0.65,0,0.2857
+pyspellchecker,AMB,7,7,0.5714,0,0.5714
+pyspellchecker,PN,7,1,1.0,9,0.2857
+pyspellchecker,OK,8,0,0.0,0,1.0
+Proposed (noisy channel+context),NW,8,8,1.0,0,1.0
+Proposed (noisy channel+context),RW,8,8,0.5,0,0.5
+Proposed (noisy channel+context),MULTI,7,20,0.95,0,0.8571
+Proposed (noisy channel+context),AMB,7,7,0.7143,0,0.7143
+Proposed (noisy channel+context),PN,7,1,1.0,0,1.0
+Proposed (noisy channel+context),OK,8,0,0.0,0,1.0

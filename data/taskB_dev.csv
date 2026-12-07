@@ -1,0 +1,13 @@
+id,domain,original,expected
+HD1,healthcare,Give the pt acetaminophen 650 mg po prn.,Give the pt acetaminophen 650 mg po prn.
+HD2,healthcare,The doctor reviewed the labs and the vitals.,The doctor reviewed the labs and the vitals.
+HD3,healthcare,Reduce the dose of heparin before surgery.,Reduce the dose of heparin before surgery.
+HD4,healthcare,The nurse cheked the bp twice.,The nurse checked the bp twice.
+HD5,healthcare,An EKG and a CBC were ordered.,An EKG and a CBC were ordered.
+HD6,healthcare,Patient denys chest pain.,Patient denies chest pain.
+SD1,software,Clone the repo and run the tests.,Clone the repo and run the tests.
+SD2,software,The api returns an error when the token expires.,The api returns an error when the token expires.
+SD3,software,Update the config and restart the sevice.,Update the config and restart the service.
+SD4,software,An SSH key is required for the deploy.,An SSH key is required for the deploy.
+SD5,software,The cache was cleared by the cron job.,The cache was cleared by the cron job.
+SD6,software,Check the stderr output for the eror.,Check the stderr output for the error.

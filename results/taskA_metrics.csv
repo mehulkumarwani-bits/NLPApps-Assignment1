@@ -1,0 +1,4 @@
+system,TP,FP,FN,errors,correct_tokens,precision,recall,f1,f0.5,correction_accuracy,suggestion_accuracy,false_correction_rate,false_corrections,sentence_accuracy,semantic_preservation
+Baseline (dict+edit distance),31,18,13,44,304,0.6327,0.7045,0.6667,0.6458,0.6136,0.871,0.0395,12,0.4889,0.7556
+pyspellchecker,30,15,14,44,304,0.6667,0.6818,0.6742,0.6696,0.5909,0.8667,0.0296,9,0.5333,0.8
+Proposed (noisy channel+context),40,4,4,44,304,0.9091,0.9091,0.9091,0.9091,0.8409,0.95,0.0,0,0.8444,0.9556

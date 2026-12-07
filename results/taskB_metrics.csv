@@ -1,0 +1,10 @@
+strategy,domain,sentences,errors,false_corrections,correction_accuracy,false_correction_rate,term_preservation,semantic_preservation,sentence_accuracy,precision,recall,f1
+Strategy 1 (general),all,24,19,9,0.5263,0.0417,0.913,0.7083,0.375,0.3889,0.7368,0.5091
+Strategy 1 (general),healthcare,12,11,4,0.6364,0.0396,0.9565,0.75,0.4167,0.4737,0.8182,0.6
+Strategy 1 (general),software,12,8,5,0.375,0.0435,0.8696,0.6667,0.3333,0.2941,0.625,0.4
+Strategy 2 (domain-adaptive),all,24,19,0,0.8421,0.0,1.0,1.0,0.875,1.0,0.9474,0.973
+Strategy 2 (domain-adaptive),healthcare,12,11,0,0.8182,0.0,1.0,1.0,0.8333,1.0,1.0,1.0
+Strategy 2 (domain-adaptive),software,12,8,0,0.875,0.0,1.0,1.0,0.9167,1.0,0.875,0.9333
+Strategy 2 (auto domain-ID),all,24,19,0,0.7895,0.0,1.0,0.9583,0.8333,1.0,0.9474,0.973
+Strategy 2 (auto domain-ID),healthcare,12,11,0,0.8182,0.0,1.0,1.0,0.8333,1.0,1.0,1.0
+Strategy 2 (auto domain-ID),software,12,8,0,0.75,0.0,1.0,0.9167,0.8333,1.0,0.875,0.9333

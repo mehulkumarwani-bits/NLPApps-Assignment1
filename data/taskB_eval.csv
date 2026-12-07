@@ -1,0 +1,25 @@
+id,domain,categories,original,expected,protected_terms,note,n_errors
+H01,healthcare,TERM,Pt c/o SOB and was started on furosemide 40 mg po bid.,Pt c/o SOB and was started on furosemide 40 mg po bid.,Pt;c/o;SOB;furosemide;po;bid,clinical abbreviations,0
+H02,healthcare,SPELL+GRAM,The patient have a hx of hypertention and diabetis.,The patient has a hx of hypertension and diabetes.,hx,SVA + 2 spelling,3
+H03,healthcare,CROSS-MEANING,Increase the does of insulin if glucose remains high.,Increase the dose of insulin if glucose remains high.,insulin,dose/does real-word,1
+H04,healthcare,DOMAIN-STRUCT,An MRI of the knee was ordered and an ECG was normal.,An MRI of the knee was ordered and an ECG was normal.,MRI;ECG,a/an before initialisms,0
+H05,healthcare,DOMAIN-STRUCT,A UTI was suspected and an NG tube was placed.,A UTI was suspected and an NG tube was placed.,UTI;NG,a/an before initialisms,0
+H06,healthcare,MULTI-CAND,The pateint was given paracetamol for the feaver.,The patient was given paracetamol for the fever.,paracetamol,patient/patent; fever/feather,2
+H07,healthcare,MEANING-RISK,Hold metformin and start insluin 10 units qhs.,Hold metformin and start insulin 10 units qhs.,metformin;qhs,qhs must not become 'has/his',1
+H08,healthcare,CROSS-MEANING,The patience were reviewed on the ward this morning.,The patients were reviewed on the ward this morning.,ward,patience/patients real-word,1
+H09,healthcare,CORRECT,Vitals remained stable and the patient went home on day four.,Vitals remained stable and the patient went home on day four.,Vitals,no change,0
+H10,healthcare,MULTI-CAND,Continue atorvastin 40 mg qhs and recheck the lipids.,Continue atorvastatin 40 mg qhs and recheck the lipids.,qhs,misspelt drug name,1
+H11,healthcare,MEANING-RISK,"The pt is hypotensive, so hold the amlodipine.","The pt is hypotensive, so hold the amlodipine.",pt;hypotensive;amlodipine,hypo- vs hyper- reversal risk,0
+H12,healthcare,SPELL+GRAM,She have dyspnea on exertion and her sats is low.,She has dyspnea on exertion and her sats are low.,dyspnea;sats,2 x SVA,2
+S01,software,TERM,Run npm install and then start the dev server on localhost.,Run npm install and then start the dev server on localhost.,npm;dev;localhost,CLI terms,0
+S02,software,SPELL+GRAM,The function return a JSON object when the requst succeeds.,The function returns a JSON object when the request succeeds.,JSON,SVA + spelling,2
+S03,software,CROSS-MEANING,The left pain shows the list of open files.,The left pane shows the list of open files.,,pane/pain real-word,1
+S04,software,DOMAIN-STRUCT,Send an HTTP request to the auth endpoint with a URL parameter.,Send an HTTP request to the auth endpoint with a URL parameter.,HTTP;auth;endpoint;URL,a/an before initialisms,0
+S05,software,TERM,Use kubectl to apply the config and check the pods.,Use kubectl to apply the config and check the pods.,kubectl;config;pods,tool names,0
+S06,software,MULTI-CAND,The cahce stores the reslt of each query.,The cache stores the result of each query.,query,cache/cached; result/rest,2
+S07,software,MEANING-RISK,Set the flag to false to disable async loading.,Set the flag to false to disable async loading.,async,async -> sync reverses meaning,0
+S08,software,CROSS-MEANING,Loose coupling makes the services easier to test.,Loose coupling makes the services easier to test.,Loose;coupling,loose valid here,0
+S09,software,CORRECT,The script reads the input file and writes the output to stdout.,The script reads the input file and writes the output to stdout.,stdout,stdout -> stout?,0
+S10,software,SPELL+GRAM,The tests passes after we refactored the parser and updated the depedencies.,The tests pass after we refactored the parser and updated the dependencies.,refactored;parser,SVA + spelling,2
+S11,software,MULTI-CAND,Deploy the image with kubernets and monitor the logs.,Deploy the image with kubernetes and monitor the logs.,,misspelt tool name,1
+S12,software,CORRECT,The repo uses a monorepo layout with separate envs for staging and prod.,The repo uses a monorepo layout with separate envs for staging and prod.,repo;monorepo;envs;staging;prod,jargon,0

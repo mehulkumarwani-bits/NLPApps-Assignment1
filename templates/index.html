@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Intelligent Spell Checker - NLP Applications Assignment 1 (PS4)</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header>
+  <div>
+    <h1>Intelligent Spell &amp; Grammar Checker</h1>
+    <p class="sub">Noisy-channel candidate ranking &middot; trigram context &middot; domain-adaptive correction</p>
+  </div>
+  <div class="legend">
+    <span class="tok nonword">non-word</span>
+    <span class="tok realword">real-word</span>
+    <span class="tok grammar">grammar</span>
+    <span class="tok uncertain">low confidence</span>
+    <span class="tok protected">protected</span>
+  </div>
+</header>
+
+<main>
+  <section class="card input-card">
+    <div class="row">
+      <label for="samples">Sample</label>
+      <select id="samples">
+        <option value="">— choose a sample text —</option>
+        <option>I will recieve the pakage tommorow. Their going to the park after lunch. She is quiet happy with teh results.</option>
+        <option>Satya Nadella spoke about Azure in Hyderabad. The acress gave a stunning performance. He is taller then his brother.</option>
+        <option>The patient have a hx of hypertention. Increase the does of insulin if glucose remains high. An MRI of the knee was ordered.</option>
+        <option>Run npm install and start the dev server. The left pain shows the list of open files. Send an HTTP request with a URL parameter.</option>
+      </select>
+    </div>
+    <textarea id="text" rows="5" placeholder="Type or paste text with one or more sentences…"></textarea>
+    <div class="controls">
+      <label>Domain
+        <select id="domain">
+          <option value="auto">auto-detect</option>
+          <option value="general">general (Strategy 1)</option>
+          <option value="healthcare">healthcare (Strategy 2)</option>
+          <option value="software">software docs (Strategy 2)</option>
+        </select>
+      </label>
+      <label>Auto-apply threshold &tau; <b id="tauv">0.50</b>
+        <input id="tau" type="range" min="0" max="0.95" step="0.05" value="0.5">
+      </label>
+      <label class="chk"><input id="grammar" type="checkbox" checked> grammar check</label>
+      <button id="check" class="primary">Check text</button>
+    </div>
+  </section>
+
+  <section class="grid">
+    <div class="card">
+      <h2>Annotated text <small>click a highlighted word</small></h2>
+      <div id="annotated" class="annotated muted">Results appear here.</div>
+      <div id="meta" class="meta"></div>
+    </div>
+    <div class="card">
+      <h2>Candidate ranking</h2>
+      <div id="detail" class="muted">Select a highlighted word to see its correction candidates, ranking scores and to accept / reject / choose an alternative.</div>
+    </div>
+  </section>
+
+  <section class="grid">
+    <div class="card">
+      <h2>Original text</h2>
+      <div id="orig" class="plain muted">—</div>
+    </div>
+    <div class="card">
+      <h2>Corrected text <small>updates with your decisions</small></h2>
+      <div id="corr" class="plain muted">—</div>
+      <div class="actions">
+        <button id="acceptAll">Accept all suggestions</button>
+        <button id="rejectAll">Reject all</button>
+        <button id="finalize" class="primary">Finalize &amp; log to terminal</button>
+      </div>
+      <div id="toast" class="toast"></div>
+    </div>
+  </section>
+</main>
+<footer>BITS Pilani WILP &middot; M.Tech AIML &middot; AIMLCZG519 NLP Applications &middot; Assignment 1, Problem Statement 4</footer>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

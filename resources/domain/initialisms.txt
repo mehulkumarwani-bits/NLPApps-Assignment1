@@ -1,0 +1,25 @@
+# Acronyms PRONOUNCED AS WORDS (use the sound of the word, not the letter names).
+# Any other ALL-CAPS token is treated as an initialism spelled letter by letter.
+NASA
+NATO
+JSON
+YAML
+GIF
+JPEG
+SCSI
+SaaS
+PaaS
+COVID
+AIDS
+CABG
+SARS
+GERD
+WHO
+ASAP
+RAM
+ROM
+CRUD
+REST
+SOAP
+WAN
+LAN

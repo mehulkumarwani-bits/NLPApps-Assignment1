@@ -1,0 +1,10 @@
+digraph G { rankdir=TB; nodesep=0.3; ranksep=0.3; node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=10, fillcolor="#e6f0fc", color="#257de0"]; edge [color="#5b6573", arrowsize=0.7];
+ t [label="tokenise\n(spans)", fillcolor="#eef0f3", color="#9aa4b1"];
+ p [label="protect?\nnumbers · acronyms\nmixed case · names"];
+ d [label="known word?\n(Hunspell-filtered\nwordfreq lexicon)"];
+ nw [label="non-word:\nedit-1/2 · phonetic\n· split candidates"];
+ rw [label="real-word:\nconfusion sets +\nfrequent edit-1"];
+ r [label="noisy-channel ranking\nweighted DL channel ×\ntrigram context LM\n+ 'keep original'"];
+ c [label="posterior ≥ τ ?\ncorrect : suggest", fillcolor="#fde8e8", color="#ec4647"];
+ g [label="grammar rules\nART · SVA · MOD · REP", fillcolor="#e3f3e6", color="#008a17"];
+ t -> p -> d; d -> nw [label="no"]; d -> rw [label="yes"]; nw -> r; rw -> r; r -> c -> g; }

@@ -1,0 +1,30 @@
+digraph G {
+  rankdir=TB; nodesep=0.35; ranksep=0.38; bgcolor="white";
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11, color="#9aa4b1", fillcolor="#ffffff", penwidth=1.2, margin="0.18,0.08"];
+  edge [color="#5b6573", fontname="Helvetica", fontsize=9, arrowsize=0.7];
+
+  input [label="User text  (+ optional domain hint)", fillcolor="#eef0f3"];
+  pre [label="1. Text preprocessing\nspan-preserving tokenisation · sentence split\ncase/Unicode normalisation · code & URL masking", fillcolor="#e6f0fc", color="#257de0"];
+  dom [label="2. Domain identification\nNaive Bayes + lexicon hits (implemented)\n→ embedding classifier; per-sentence mixture\nweights for multi-domain text", fillcolor="#e6f0fc", color="#257de0"];
+  res [label="Domain vocabulary & linguistic resources\nterminology lexicons · abbreviation tables\ndomain n-gram LM (P = μ·P_dom + (1−μ)·P_gen)\ninitialism list · domain grammar rules\nper-domain risk policy (τ)", shape=cylinder, fillcolor="#fff4d6", color="#f2a600"];
+  det [label="3. Error detection\nprotection (NER / POS: proper nouns, terms, codes)\nnon-word: lexicon miss · real-word: confusion sets +\nLM surprise · grammar: POS rules / dependency parse", fillcolor="#e6f0fc", color="#257de0"];
+  cand [label="4. Candidate generation & contextual ranking\nedit-1/2 · Metaphone · split · domain-lexicon candidates\nscore = log P(x|w) + w_LM·log P(context|w)\n(+ masked-LM / domain-LM rescoring)", fillcolor="#e6f0fc", color="#257de0"];
+  sem [label="5. Semantic preservation assessment\nsentence-embedding cosine(original, corrected)\nNER/term invariance · negation & polarity checks\n(hypo↔hyper, async↔sync) · numbers & units unchanged", fillcolor="#e3f3e6", color="#008a17"];
+  dec [label="6. Confidence-based correction decision\nposterior p(top) and margin vs domain τ", shape=diamond, fillcolor="#fde8e8", color="#ec4647", margin="0.05,0.05"];
+  auto [label="AUTO-APPLY\np ≥ τ_auto and semantics preserved", fillcolor="#e3f3e6", color="#008a17"];
+  sugg [label="SUGGEST alternatives\nτ_suggest ≤ p < τ_auto\n(ranked list + scores)", fillcolor="#fff4d6", color="#f2a600"];
+  keep [label="RETAIN original\np < τ_suggest, protected term,\nor meaning-changing edit", fillcolor="#eef0f3"];
+  ui [label="Web UI (Flask + JS)\nhighlight · accept / reject / choose · scores", fillcolor="#eef0f3"];
+  fb [label="7. User feedback loop\naccept/reject log → personal & domain dictionary\nper-domain threshold re-calibration\nactive-learning queue for annotation", fillcolor="#f3e9fb", color="#6a4ce2"];
+
+  input -> pre -> dom -> det -> cand -> sem -> dec;
+  dec -> auto [label="high"]; dec -> sugg [label="medium"]; dec -> keep [label="low / risky"];
+  {auto sugg keep} -> ui;
+  ui -> fb [label="decisions"];
+  fb -> res [label="new terms,\nthresholds", style=dashed, color="#6a4ce2"];
+  res -> dom [style=dashed, color="#f2a600"];
+  res -> det [style=dashed, color="#f2a600"];
+  res -> cand [style=dashed, color="#f2a600"];
+  res -> dec [style=dashed, color="#f2a600", label="τ policy"];
+  {rank=same; res; det}
+}

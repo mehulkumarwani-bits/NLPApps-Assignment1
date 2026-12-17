@@ -1,5 +1,6 @@
 """export_pdf.py - prints the executed notebook HTML to PDF with headless Chrome (Playwright)."""
 import os
+import pathlib
 import sys
 
 from playwright.sync_api import sync_playwright
@@ -15,7 +16,7 @@ with sync_playwright() as p:
     chrome = "/usr/bin/google-chrome" if os.path.exists("/usr/bin/google-chrome") else None
     b = p.chromium.launch(executable_path=chrome, args=["--no-sandbox"])
     pg = b.new_page()
-    pg.goto("file://" + src)
+    pg.goto(pathlib.Path(src).as_uri())
     pg.add_style_tag(content=CSS)
     pg.wait_for_timeout(1000)
     pg.pdf(path=src.replace(".html", ".pdf"), format="A4", print_background=True)

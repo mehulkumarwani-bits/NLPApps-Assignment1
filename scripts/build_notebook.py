@@ -25,7 +25,10 @@ cells = [
        "## Intelligent Spell Checker with Domain-Adaptive Grammar Correction - Code & Output\n"
        "This notebook contains **all source code** of the submission and the **executed output** of every "
        "experiment (Task A and Task B). Re-run top-to-bottom in the Virtual Lab after "
-       "`pip install -r requirements.txt` and `python scripts/build_resources.py`."),
+       "`pip install -r requirements.txt` and `python scripts/build_resources.py`.\n\n"
+       "| Group number | 57 |\n|---|---|\n"
+       "| Member 1 – Name / BITS ID | MEHUL KUMAR WANI / 2025aa05133 |\n| Member 2 – Name / BITS ID | S S RAMA KISHORE NAMALA / 2025aa05452 |\n"
+       "| Member 3 – Name / BITS ID | VED PRAKASH / 2025aa05979 |\n| Member 4 – Name / BITS ID | AJAY KUMAR / 2024ab05288 |"),
     code("import os, sys, platform, csv, json\nimport pandas as pd\n"
          "os.chdir(os.path.abspath('.'))\nsys.path.insert(0, os.path.abspath('.'))\n"
          "pd.set_option('display.max_colwidth', 120); pd.set_option('display.width', 200)\n"

@@ -43,8 +43,12 @@
           <option value="software">software docs (Strategy 2)</option>
         </select>
       </label>
-      <label>Auto-apply threshold &tau; <b id="tauv">0.50</b>
+      <!-- Domain profiles enforce a minimum tau (risk policy, spellcore/domain.py PROFILE_SETTINGS):
+           the slider can make a domain stricter but not looser. The effective values are shown after "Check text". -->
+      <label title="Domain profiles set a minimum: healthcare 0.70, software 0.55. Lower slider values only apply to general text.">
+        Auto-apply threshold &tau; <b id="tauv">0.50</b>
         <input id="tau" type="range" min="0" max="0.95" step="0.05" value="0.5">
+        <small class="hint">min. healthcare 0.70 &middot; software 0.55</small>
       </label>
       <label class="chk"><input id="grammar" type="checkbox" checked> grammar check</label>
       <button id="check" class="primary">Check text</button>

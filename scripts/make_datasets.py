@@ -6,16 +6,21 @@ token i of `expected`) so that token-level metrics are well defined.
 
   data/taskA_eval.csv  45 sentences, 6 categories            (evaluation only)
   data/taskA_dev.csv   24 sentences                          (parameter tuning only)
-  data/taskB_eval.csv  24 sentences, 12 healthcare + 12 software (evaluation only)
+  data/taskB_eval.csv  28 sentences, 14 healthcare + 14 software (evaluation only)
   data/taskB_dev.csv   12 sentences, 6 per domain            (choosing mu / tau only)
 """
 import csv
 import os
+import re
 import sys
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, BASE)
 from spellcore.tokenizer import words  # noqa: E402
+
+# Leakage guard: no domain-corpus line may share a word n-gram of this length with any
+# Task B evaluation sentence (see check_corpus_overlap below).
+OVERLAP_N = 4
 
 # ----------------------------------------------------------------- Task A  (category, original, expected)
 TASK_A = [
@@ -149,6 +154,19 @@ TASK_B = [
      "Deploy the image with kubernetes and monitor the logs.", "", "misspelt tool name"),
     ("S12", "software", "CORRECT", "The repo uses a monorepo layout with separate envs for staging and prod.",
      "The repo uses a monorepo layout with separate envs for staging and prod.", "repo;monorepo;envs;staging;prod", "jargon"),
+    # UNLISTED-TERM: correct domain terms that are NOT in the domain lexicon but lie within
+    # Damerau-Levenshtein 2 of a term that IS (look-alike names). Strategy 2's domain-lexicon
+    # candidate generator can "repair" them into the listed term - the kind of confident wrong
+    # edit the domain thresholds exist to block. Selected by this mechanism (written before
+    # running the system), not by searching for sentences that fail.
+    ("H13", "healthcare", "UNLISTED-TERM", "Start prednisolone 5 mg po daily for the flare.",
+     "Start prednisolone 5 mg po daily for the flare.", "prednisolone;po", "prednisolone vs listed prednisone"),
+    ("H14", "healthcare", "UNLISTED-TERM", "Switch the omeprazole to esomeprazole 20 mg daily.",
+     "Switch the omeprazole to esomeprazole 20 mg daily.", "omeprazole;esomeprazole", "esomeprazole vs listed omeprazole"),
+    ("S13", "software", "UNLISTED-TERM", "Restart dockerd after you change the daemon settings.",
+     "Restart dockerd after you change the daemon settings.", "dockerd;daemon", "dockerd vs listed docker"),
+    ("S14", "software", "UNLISTED-TERM", "Run eslint on the changed files before you push.",
+     "Run eslint on the changed files before you push.", "eslint", "eslint vs listed lint"),
 ]
 
 TASK_B_DEV = [
@@ -200,12 +218,37 @@ def main():
         for row in TASK_B_DEV:
             _check(row[2], row[3], row[0])
             w.writerow(row)
-    # no overlap between evaluation sentences and development resources
-    dev_text = open(os.path.join(BASE, "resources/domain/healthcare_corpus.txt")).read() + \
-        open(os.path.join(BASE, "resources/domain/software_corpus.txt")).read()
-    for row in TASK_B:
-        assert row[4] not in dev_text, f"{row[0]} overlaps the domain development corpus"
+    check_corpus_overlap()
     print(f"Task A eval={len(TASK_A)} dev={len(TASK_A_DEV)} | Task B eval={len(TASK_B)} dev={len(TASK_B_DEV)}")
+
+
+def _ngrams(text, n=OVERLAP_N):
+    """Lower-cased word n-grams of a sentence (punctuation ignored, so 'c/o' -> 'c', 'o')."""
+    w = re.findall(r"[a-z0-9']+", text.lower())
+    return {tuple(w[i:i + n]) for i in range(len(w) - n + 1)}
+
+
+def check_corpus_overlap():
+    """Evaluation / development separation (Task B requirement).
+
+    A whole-sentence check is not enough: a corpus line such as "The left pane shows the
+    file tree" does not contain the evaluation sentence S03 verbatim, yet it gives the domain
+    LM the exact trigram that decides the S03 answer (pain -> pane). We therefore reject any
+    domain-corpus line that shares a word 4-gram with the original OR expected text of any
+    Task B evaluation sentence.
+    """
+    eval_grams = {}
+    for row in TASK_B:
+        for g in _ngrams(row[3]) | _ngrams(row[4]):
+            eval_grams.setdefault(g, set()).add(row[0])
+    clashes = []
+    for dom in ("healthcare", "software"):
+        path = os.path.join(BASE, "resources", "domain", f"{dom}_corpus.txt")
+        for ln, line in enumerate(open(path), 1):
+            for g in _ngrams(line):
+                if g in eval_grams:
+                    clashes.append(f"{dom}_corpus.txt:{ln} shares '{' '.join(g)}' with {sorted(eval_grams[g])}")
+    assert not clashes, "domain corpus overlaps the evaluation set:\n  " + "\n  ".join(clashes)
 
 
 if __name__ == "__main__":

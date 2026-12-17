@@ -23,3 +23,7 @@ S09,software,CORRECT,The script reads the input file and writes the output to st
 S10,software,SPELL+GRAM,The tests passes after we refactored the parser and updated the depedencies.,The tests pass after we refactored the parser and updated the dependencies.,refactored;parser,SVA + spelling,2
 S11,software,MULTI-CAND,Deploy the image with kubernets and monitor the logs.,Deploy the image with kubernetes and monitor the logs.,,misspelt tool name,1
 S12,software,CORRECT,The repo uses a monorepo layout with separate envs for staging and prod.,The repo uses a monorepo layout with separate envs for staging and prod.,repo;monorepo;envs;staging;prod,jargon,0
+H13,healthcare,UNLISTED-TERM,Start prednisolone 5 mg po daily for the flare.,Start prednisolone 5 mg po daily for the flare.,prednisolone;po,prednisolone vs listed prednisone,0
+H14,healthcare,UNLISTED-TERM,Switch the omeprazole to esomeprazole 20 mg daily.,Switch the omeprazole to esomeprazole 20 mg daily.,omeprazole;esomeprazole,esomeprazole vs listed omeprazole,0
+S13,software,UNLISTED-TERM,Restart dockerd after you change the daemon settings.,Restart dockerd after you change the daemon settings.,dockerd;daemon,dockerd vs listed docker,0
+S14,software,UNLISTED-TERM,Run eslint on the changed files before you push.,Run eslint on the changed files before you push.,eslint,eslint vs listed lint,0

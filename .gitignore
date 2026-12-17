@@ -1,0 +1,35 @@
+# --- Python ---------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# --- Virtual environments ---------------------------------------------------
+.venv/
+venv/
+env/
+
+# --- Generated language resources -------------------------------------------
+# Rebuilt by `python scripts/build_resources.py` (lexicon, Metaphone index,
+# trigram counts). Large and machine-generated, so never committed.
+resources/cache/
+
+# LanguageTool server downloaded by language_tool_python (scripts/evaluate_products.py)
+.languagetool/
+
+# --- Runtime logs -------------------------------------------------------------
+# results/user_feedback.jsonl IS committed: it holds one sample entry (the
+# accept/reject session shown in screenshot 05). The app appends to it.
+*.log
+
+# --- Editors / OS ---------------------------------------------------------------
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+
+# --- Secrets (never commit) -------------------------------------------------------
+.env
+.claude/settings.local.json

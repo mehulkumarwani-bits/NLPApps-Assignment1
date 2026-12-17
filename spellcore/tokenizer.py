@@ -36,6 +36,36 @@ class Token:
         return bool(WORD_RE.match(self.text))
 
 
+# Abbreviations whose full stop does NOT end a sentence: titles that precede a name and
+# short forms that are followed by more of the same sentence (compared in lower case).
+# Without this, "Dr. Ramesh" marked "Ramesh" as sentence-initial, which switched off the
+# proper-noun protection in checker.protection_reason() and let it be "corrected" to "Games".
+# "etc." is deliberately excluded because it often ends a sentence.
+NON_FINAL_ABBREV = {
+    "mr", "mrs", "ms", "dr", "prof", "sr", "jr", "st", "mt", "capt", "col", "gen", "lt", "sgt", "rev",
+    "vs", "e.g", "i.e", "cf", "approx", "no", "fig", "dept", "inc", "ltd", "co",
+}
+
+
+def _ends_sentence(tokens, t):
+    """True if token t ('.', '!' or '?') ends a sentence. `tokens` holds the tokens
+    BEFORE t, so tokens[-1] is the word right before the punctuation mark.
+    A '.' after a known abbreviation (Dr.) or a single capital initial (J. K. Rowling)
+    does not end the sentence. Limitation: an abbreviation that really is sentence-final
+    ("... Acme Inc. Ramesh joined") makes the next word look mid-sentence, which only
+    makes it MORE protected - a safe failure."""
+    if t.text in {"!", "?"}:
+        return True
+    if t.text != ".":
+        return False
+    prev = tokens[-1].text if tokens else ""
+    if prev.lower() in NON_FINAL_ABBREV:
+        return False
+    if len(prev) == 1 and prev.isupper():   # name initials
+        return False
+    return True
+
+
 def tokenize(text: str):
     """Return a list of Token objects with offsets and sentence-initial flags."""
     tokens, new_sentence = [], True
@@ -44,7 +74,7 @@ def tokenize(text: str):
         if t.text[0].isalpha() or t.text[0].isdigit() or t.text[0] == "`":
             t.sent_initial = new_sentence
             new_sentence = False
-        if t.text in {".", "!", "?"}:
+        if _ends_sentence(tokens, t):
             new_sentence = True
         tokens.append(t)
     return tokens

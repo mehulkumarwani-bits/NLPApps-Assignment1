@@ -28,6 +28,7 @@ import re
 import time
 from dataclasses import dataclass, field
 
+from . import channel
 from .candidates import generate, real_word_neighbours
 from .channel import channel_prob
 from .lm import NgramLM, lm_tokens_from, window_logprob, context_window
@@ -55,7 +56,12 @@ class Config:
     use_protection: bool = True   # ablation: False -> no proper-noun/acronym heuristics
 
 
+SPLIT_COST = 0.8   # edit cost of a missing space (cheaper than a full insertion of 1.0)
+
+
 def _softmax(scores):
+    """Turn log-scores into a probability distribution (max-shifted for numerical stability).
+    The resulting 'posterior' of the best alternative is the confidence compared with tau."""
     m = max(scores)
     ex = [math.exp(s - m) for s in scores]
     z = sum(ex)
@@ -137,6 +143,11 @@ class IntelligentSpellChecker:
         return window_logprob(self.lm, cand, l2, l1, r1, r2)
 
     def rank_nonword(self, x, lm_toks, i):
+        """Rank correction candidates for an unknown token x at position i.
+
+        Returns rows sorted by score, each with the channel probability, context
+        log-probability, combined score and softmax posterior ('prob'); the UI shows them all.
+        """
         cands = generate(x, self.lex, self.phon)
         if self.profile is not None:
             cands.update(self.profile.extra_candidates(x))
@@ -144,13 +155,18 @@ class IntelligentSpellChecker:
         xl = x.lower()
         for c, gen in cands.items():
             if " " in c:
-                pch, info = math.exp(-3.2 * 0.8), {"cost": 0.8, "ops": ["space-insertion"], "phonetic": False}
+                # word-split candidate ("alot" -> "a lot"): one space insertion, cost SPLIT_COST.
+                # Read channel.BETA at call time so the dev-set grid search (tune_dev.py) applies here too.
+                pch = math.exp(-channel.BETA * SPLIT_COST)
+                info = {"cost": SPLIT_COST, "ops": ["space-insertion"], "phonetic": False}
             else:
                 pch, info = channel_prob(xl, c)
             lp_ctx = self._ctx_lp(lm_toks, i, c)
             rows.append({"word": c, "generator": gen, "channel": pch, "lm": lp_ctx,
                          "score": math.log(pch) + self.cfg.w_lm * lp_ctx, **info})
-        # the original token competes as "keep"
+        # the original token competes as "keep": an unknown word may still be valid (a name,
+        # a new term). Its prior is small (0.02), larger for Capitalised tokens (0.30), and it
+        # is scored with the same LM, so a token that fits its context well can survive.
         keep_ctx = self._ctx_lp(lm_toks, i, xl)
         kp = self.cfg.keep_prior_cap if (x[0].isupper() and x[1:].islower()) else self.cfg.keep_prior_oov
         rows.append({"word": xl, "generator": "keep-original", "channel": kp,
@@ -163,6 +179,15 @@ class IntelligentSpellChecker:
         return rows
 
     def rank_realword(self, w, lm_toks, i):
+        """Rank a DICTIONARY word against its plausible intended alternatives.
+
+        Mays, Damerau & Mercer (1991) real-word model: the typed word is the intended one
+        with prior alpha_rw (0.90); the remaining 1 - alpha_rw is shared among the
+        alternatives. Alternatives come from confusion sets (their/there/they're, ...),
+        from frequent edit-1 neighbours and, in Strategy 2, from the domain profile.
+        The context LM must outweigh the strong prior before a change wins, which is why
+        real-word changes also need the stricter tau_rw.
+        """
         wl = w.lower()
         conf = self.confusion.get(wl, set())
         nb = real_word_neighbours(wl, self.lex) if self.cfg.use_rw_edit1 else set()
@@ -204,11 +229,18 @@ class IntelligentSpellChecker:
         return tau, tau_rw
 
     def check(self, text):
+        """Check a (multi-sentence) text. Returns a JSON-serialisable dict:
+        original / corrected text, spell-only text, one record per token (status, type,
+        candidates with scores, confidence, reason), the domain and effective thresholds.
+
+        Token status: ok | protected | corrected (auto-applied) | suggested (below tau,
+        original kept) | flagged (non-word kept: no candidate or 'keep' won).
+        """
         t0 = time.time()
         tokens = tokenize(text)
         lm_toks = lm_tokens_from(tokens)
         tau, tau_rw = self.thresholds()
-        results, repl = [], {}
+        results, repl = [], {}  # repl: token index -> replacement text
         for tok in tokens:
             info = {"idx": tok.idx, "start": tok.start, "end": tok.end, "original": tok.text,
                     "status": "ok", "type": None, "suggestion": tok.text, "candidates": [],
@@ -220,6 +252,8 @@ class IntelligentSpellChecker:
                 results.append(info)
                 continue
             word = tok.text
+            # non-word path: token not in the lexicon. Real-word path: plain alphabetic
+            # dictionary word, not a mid-sentence Capitalised word (likely a name).
             if not self.is_known(word):
                 rows = self.rank_nonword(word, lm_toks, tok.idx)
                 info["type"] = "non-word"
@@ -231,6 +265,8 @@ class IntelligentSpellChecker:
                     self._decide(info, rows, tau_rw, word, kind="real-word")
             if info["status"] == "corrected":
                 repl[tok.idx] = info["suggestion"]
+                # feed the correction back into the context so the NEXT token is scored
+                # against "the restaurant was" rather than "the resturant was"
                 lm_toks[tok.idx] = normalize_lm_token(info["suggestion"].split(" ")[0])
             results.append(info)
 
@@ -259,6 +295,11 @@ class IntelligentSpellChecker:
                 "thresholds": {"tau": tau, "tau_rw": tau_rw}, "elapsed_ms": round(1000 * (time.time() - t0), 1)}
 
     def _decide(self, info, rows, tau, word, kind):
+        """Three-way decision on ranked rows (updates info in place):
+          retain   - "keep-original" is the top-scoring hypothesis (insufficient evidence)
+          correct  - best alternative's posterior >= tau (auto-applied)
+          suggest  - best alternative wins but posterior < tau (shown, original kept)
+        """
         top = rows[0]
         best_alt = next((r for r in rows if r["generator"] != "keep-original"), None)
         info["candidates"] = [{k: (round(v, 6) if isinstance(v, float) else v) for k, v in r.items()}

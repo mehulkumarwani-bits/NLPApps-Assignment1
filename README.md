@@ -8,7 +8,7 @@ documentation** (Task B).
 
 ### 1. Quick start (BITS Prayogshala Virtual Lab / any Linux, macOS or Windows machine)
 ```bash
-cd NLPA1_PS4
+cd NLPApps-Assignment1
 python3 -m venv .venv && source .venv/bin/activate        # optional
 pip install -r requirements.txt
 python scripts/build_resources.py     # downloads NLTK data, builds resources/cache (~30 s, once)
@@ -21,11 +21,22 @@ The Hunspell en_US dictionary is bundled in `resources/hunspell/` (no system pac
 
 Reproduce **all** experiments: `bash run_all.sh` (outputs in `results/`).
 
+Optional evaluation extras (the scripts skip them if missing):
+* `sentence-transformers` – MiniLM embedding similarity (downloads ~90 MB once; pulls PyTorch).
+* `language_tool_python` + **Java ≥ 17** – runs LanguageTool *locally* for the product comparison (downloads ~260 MB once).
+* `playwright` + `playwright install chromium` – PDF export and screenshots.
+
+Products that cannot be scripted (Grammarly, MS Word): paste each sentence of `data/taskB_eval.csv` into the
+product, accept its suggestions, and paste the result into `results/manual_products_template.csv`. The next
+`python scripts/evaluate_products.py` scores every fully filled column with the same metrics.
+
 ### 2. Using the web app
 1. Type/paste text (several sentences) or pick a sample; choose the domain (auto / general / healthcare / software) and threshold τ.
+   Domain profiles enforce a **minimum** τ (healthcare 0.70, software 0.55): the slider can make them stricter, not looser.
+   The effective thresholds are shown above the results.
 2. **Check text** – errors are highlighted (red non-word, blue real-word, green grammar, amber low-confidence, dotted = protected term).
 3. Click a word → ranked candidates with P(x|w), context log-probability, score and posterior → **Accept**, **Reject**, click a row to **select an alternative**, or **Add to dictionary**.
-4. Original and corrected text are shown on the page **and printed in the terminal**; **Finalize & log** prints the user-reviewed text and stores decisions in `results/user_feedback.jsonl`.
+4. Original and corrected text are shown on the page **and printed in the terminal**; **Finalize & log** prints the user-reviewed text and stores decisions in `results/user_feedback.jsonl` (committed with one sample entry, from the session in screenshot 05).
 
 ### 3. Repository layout
 | Path | Content |
@@ -41,8 +52,9 @@ Reproduce **all** experiments: `bash run_all.sh` (outputs in `results/`).
 | `spellcore/grammar.py` | grammar checker (ART, SVA, MOD, REP) |
 | `spellcore/domain.py` | domain profiles (lexicon, domain LM, candidates, article rule, thresholds), Naive Bayes domain classifier |
 | `spellcore/metrics.py`, `spellcore/pipeline.py` | metrics; system factories |
+| `spellcore/semantic.py` | optional MiniLM sentence-embedding similarity (evaluation only) |
 | `resources/` | confusion sets, domain lexicons & development corpora, initialisms, Hunspell dictionary |
-| `data/` | labelled datasets: `taskA_eval.csv` (45), `taskA_dev.csv` (24), `taskB_eval.csv` (24), `taskB_dev.csv` (12) |
+| `data/` | labelled datasets: `taskA_eval.csv` (45), `taskA_dev.csv` (24), `taskB_eval.csv` (28), `taskB_dev.csv` (12) |
 | `scripts/` | dataset creation, tuning, evaluations, screenshots, notebook / report builders |
 | `results/` | all metrics CSVs and charts |
 | `screenshots/` | application workflow, domain corrections, failure cases, terminal |
@@ -56,7 +68,12 @@ Reproduce **all** experiments: `bash run_all.sh` (outputs in `results/`).
 | Task A baseline (dict + edit distance) | 61.4% | 3.9% | 0.667 |
 | Task A proposed | **84.1%** | **0.0%** | **0.909** |
 
-| Task B (24 sentences) | Correction acc. | False corr. rate | Term preservation | Semantic preservation |
+| Task B (28 sentences, 19 error tokens) | Correction acc. | False corr. rate | Term preservation | Semantic preservation |
 |---|---|---|---|---|
-| Strategy 1 – general | 52.6% | 4.2% | 91.3% | 70.8% |
-| Strategy 2 – domain-adaptive | **84.2%** | **0.0%** | **100%** | **100%** |
+| Strategy 1 – general | 52.6% | 4.8% | 86.8% | 67.9% |
+| Strategy 2 – domain-adaptive | **73.7%** | **0.4%** | **98.1%** | **96.4%** |
+| LanguageTool (local, for reference) | 63.2% | 4.8% | 77.4% | 57.1% |
+
+With only 19 error tokens, one token ≈ 5 percentage points, so read only the large Strategy 1 → 2 gap as robust.
+The Task B domain corpora were cleaned of every line sharing a word 4-gram with an evaluation sentence
+(`make_datasets.py` enforces this). That cleaning lowered Strategy 2 from the 84.2% reported earlier.

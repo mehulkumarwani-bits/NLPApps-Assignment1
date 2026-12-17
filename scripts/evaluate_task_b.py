@@ -21,7 +21,7 @@ BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, BASE)
 sys.path.insert(0, os.path.join(BASE, "scripts"))
 from plotstyle import SERIES, grouped_bars, setup  # noqa: E402
-from spellcore import pipeline  # noqa: E402
+from spellcore import pipeline, semantic  # noqa: E402
 from spellcore.metrics import evaluate  # noqa: E402
 
 RES = os.path.join(BASE, "results")
@@ -52,9 +52,14 @@ def s2_router(data, profile_overrides=None, **cfg):
                          for d in ("healthcare", "software")})
 
 
-def run(system, data):
+def run(system, data, keys=KEYS):
+    """Evaluate one system; returns (rounded metric dict, per-sentence records, raw metrics).
+
+    A metric the dataset cannot support is left OUT rather than reported as 0.0
+    (e.g. term_preservation on taskB_dev.csv, which has no protected_terms column).
+    """
     m, sents, _ = evaluate(system, data, terms_col="protected_terms")
-    return {k: round(m.get(k, 0.0), 4) for k in KEYS}, sents, m
+    return {k: round(m[k], 4) for k in keys if k in m}, sents, m
 
 
 def main():
@@ -63,10 +68,13 @@ def main():
     dev = list(csv.DictReader(open(os.path.join(BASE, "data", "taskB_dev.csv"))))
 
     # ---------------------------------------------------- 0. dev: choose mu
+    # NOTE: the dev set is tiny (12 sentences, 4 errors). Every mu >= 0.2 reaches the same
+    # score, so the sweep only shows that mu > 0 is needed - it cannot pick 0.35 over 0.5.
+    # 0.35 is a judgement call (middle of the plateau, general LM keeps most of the weight).
     mu_rows = []
-    for mu in [0.0, 0.2, 0.35, 0.5, 0.7]:
-        m, _, _ = run(s2_router(dev, {"mu": mu}), dev)
-        mu_rows.append({"mu": mu, **m})
+    for mu in [0.0, 0.1, 0.2, 0.35, 0.5, 0.7]:
+        m, _, raw = run(s2_router(dev, {"mu": mu}), dev)
+        mu_rows.append({"mu": mu, "errors": raw["errors"], **m})
     write_csv(os.path.join(RES, "taskB_dev_mu.csv"), mu_rows)
 
     # ---------------------------------------------------- 1. main comparison
@@ -97,6 +105,43 @@ def main():
             r[f"{tag}_missed"] = s["missed_errors"]
             r[f"{tag}_meaning_preserved"] = s["meaning_preserved"]
         per.append(r)
+    # ---------------------------------------------------- 1b. embedding-based semantic similarity
+    # Second, model-based view of semantic preservation: cos(E(expected), E(generated)),
+    # see spellcore/semantic.py. Optional - skipped if sentence-transformers is missing.
+    if semantic.available():
+        for n, tag in zip(names, ["S1", "S2", "S2auto"]):
+            cos = semantic.cosine_pairs([(d["expected"], r[f"{tag}_generated"]) for d, r in zip(data, per)])
+            for r, c in zip(per, cos):
+                r[f"{tag}_sem_cos"] = round(c, 4)
+            for row in rows:
+                if row["strategy"] == n:
+                    sub = [c for d, c in zip(data, cos) if row["domain"] in ("all", d["domain"])]
+                    row["sem_cos_mean"] = round(sum(sub) / len(sub), 4)
+                    row["sem_cos_min"] = round(min(sub), 4)
+        write_csv(os.path.join(RES, "taskB_metrics.csv"), rows)
+        # Probe: does the embedding notice edits that change the meaning? (pairs = intended vs edited)
+        probes = [
+            ("polarity flip (clinical)", "The pt is hypotensive, so hold the amlodipine.",
+             "The pt is hypertensive, so hold the amlodipine."),
+            ("polarity flip (software)", "Set the flag to false to disable async loading.",
+             "Set the flag to false to disable sync loading."),
+            ("drug swap (H13, made by Strategy 2)", "Start prednisolone 5 mg po daily for the flare.",
+             "Start prednisone 5 mg po daily for the flare."),
+            ("schedule destroyed (H07, Strategy 1)", "Hold metformin and start insulin 10 units qhs.",
+             "Hold metformin and start insulin 10 units was."),
+            ("direction flip", "Increase the dose of insulin if glucose remains high.",
+             "Decrease the dose of insulin if glucose remains high."),
+            ("uncorrected typos, meaning intact (reference)", "The patient was given paracetamol for the fever.",
+             "The pateint was given paracetamol for the feaver."),
+            ("unrelated sentence (reference)", "The patient was given paracetamol for the fever.",
+             "Run npm install and then start the dev server on localhost."),
+        ]
+        sims = semantic.cosine_pairs([(a, b) for _, a, b in probes])
+        write_csv(os.path.join(RES, "taskB_semantic_probe.csv"),
+                  [{"case": c, "intended": a, "edited": b, "cosine": round(s, 4)}
+                   for (c, a, b), s in zip(probes, sims)])
+    else:
+        print("sentence-transformers not installed - embedding similarity skipped")
     write_csv(os.path.join(RES, "taskB_per_sentence.csv"), per)
 
     # ---------------------------------------------------- 2. thresholds
@@ -140,7 +185,7 @@ def main():
         ser = {n.split(" (")[0] + " (" + n.split(" (")[1]: [r[k] for k in KEYS[:5]]
                for n in names[:2] for r in rows if r["strategy"] == n and r["domain"] == dom}
         grouped_bars(ax, lab, ser)
-        ax.set_title(f"{dom.capitalize()} (12 sentences)", loc="left", fontsize=11)
+        ax.set_title(f"{dom.capitalize()} ({sum(d['domain'] == dom for d in data)} sentences)", loc="left", fontsize=11)
         ax.set_ylim(0, 1.15)
         ax.tick_params(axis="x", labelsize=8)
     fig.savefig(os.path.join(RES, "taskB_strategies.png"))

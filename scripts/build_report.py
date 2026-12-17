@@ -86,6 +86,26 @@ S1 = mB[(mB.strategy == "Strategy 1 (general)") & (mB.domain == "all")].iloc[0]
 S2 = mB[(mB.strategy == "Strategy 2 (domain-adaptive)") & (mB.domain == "all")].iloc[0]
 S2a = mB[(mB.strategy == "Strategy 2 (auto domain-ID)") & (mB.domain == "all")].iloc[0]
 did_acc = did.correct.mean()
+# --- added in the revision (leakage fix, embedding similarity, LanguageTool, threshold probes)
+semp = R("taskB_semantic_probe.csv") if os.path.exists(os.path.join(BASE, "results", "taskB_semantic_probe.csv")) else None
+lt_rows = R("products_languagetool_matches.csv") if os.path.exists(
+    os.path.join(BASE, "results", "products_languagetool_matches.csv")) else None
+has_lt = prod["product"].str.startswith("LanguageTool").any()
+manual_tested = [p for p in prod["product"] if p.endswith("(manual)")]
+nB = len(B)
+nB_dom = B.domain.value_counts().to_dict()
+nB_err = int(B.n_errors.sum())
+n_dev_ties = int((tun.J == tun.J.max()).sum())
+s2_thr = thrB[(thrB.strategy == "Strategy 2") & (thrB.domain == "all")].set_index("tau")
+s2_hc = mB[(mB.strategy == "Strategy 2 (domain-adaptive)") & (mB.domain == "healthcare")].iloc[0]
+s2_sw = mB[(mB.strategy == "Strategy 2 (domain-adaptive)") & (mB.domain == "software")].iloc[0]
+abl_nothr = ablB[ablB.variant.str.startswith("- domain thresholds")].iloc[0]
+abl_ref_mu0 = float(ablB[ablB.variant.str.startswith("- domain LM")].iloc[0].correction_accuracy)
+
+
+def sp(case_prefix):
+    """cosine of a semantic-probe pair, by case-name prefix"""
+    return float(semp[semp.case.str.startswith(case_prefix)].iloc[0].cosine)
 
 PRETTY = {"system": "System", "precision": "Precision", "recall": "Recall", "f1": "F1", "f0.5": "F0.5",
           "correction_accuracy": "Correction acc.", "suggestion_accuracy": "Top-1 sugg. acc.",
@@ -162,7 +182,7 @@ the Hunspell <i>dictionary</i> word list, <code>jellyfish</code> Metaphone).</p>
 <tr><th>#</th><th>Deliverable</th><th>Where in the submission</th></tr>
 <tr><td>1</td><td>Documented Python source + frontend</td><td><code>spellcore/*.py</code>, <code>app.py</code>, <code>templates/index.html</code>, <code>static/app.js</code>, <code>static/style.css</code></td></tr>
 <tr><td>2</td><td>Dependencies + Virtual Lab instructions</td><td><code>requirements.txt</code>, <code>README.md</code>, <code>run_all.sh</code>, Section 2</td></tr>
-<tr><td>3</td><td>Labelled datasets</td><td><code>data/taskA_eval.csv</code> (45), <code>data/taskB_eval.csv</code> (24), dev sets <code>data/*_dev.csv</code></td></tr>
+<tr><td>3</td><td>Labelled datasets</td><td><code>data/taskA_eval.csv</code> ({len(A)}), <code>data/taskB_eval.csv</code> ({nB}), dev sets <code>data/*_dev.csv</code></td></tr>
 <tr><td>4</td><td>Baseline vs proposed comparison</td><td><code>results/taskA_*.csv/png</code>, Section 5</td></tr>
 <tr><td>5</td><td>Grammar + domain-adaptive source</td><td><code>spellcore/grammar.py</code>, <code>spellcore/domain.py</code>, <code>resources/domain/</code></td></tr>
 <tr><td>6</td><td>Strategy 1 vs Strategy 2 results</td><td><code>results/taskB_metrics.csv</code>, <code>taskB_per_sentence.csv</code>, Section 6</td></tr>
@@ -177,10 +197,12 @@ the Hunspell <i>dictionary</i> word list, <code>jellyfish</code> Metaphone).</p>
 sec.append("""
 <h2>2. Implementation Environment (Task A.1)</h2>
 <div class="box warn"><b>Virtual Lab note.</b> The assignment prefers BITS Prayogshala. The code is platform-independent
-(pure Python 3.9+; no GPU, no Java, no internet access at run time once resources are built). The results and screenshots in
-this report were produced on a Linux (x86-64) Python 3.13 environment. <i>[Group: insert the Prayogshala screenshot(s)
-here – terminal running <code>python app.py</code> and the browser page – or, if the lab gave an error, the screenshot of
-the error, as required by the guidelines.]</i></div>
+(pure Python 3.9+; no GPU, no Java, no internet access at run time once resources are built). Two <i>optional</i> evaluation
+extras have extra needs: the embedding similarity (<code>sentence-transformers</code>, downloads MiniLM once) and the LanguageTool
+comparison (<code>language_tool_python</code>, needs Java ≥ 17; runs a local server). Both are skipped gracefully if missing.
+The application was cloned, set up and run in the <b>BITS Prayogshala virtual lab</b> (Linux VM, Anaconda Python 3.13.9) –
+see Section 2.3. The evaluation results in this report were regenerated with <code>run_all.sh</code> on macOS (arm64),
+Python 3.13, because the optional extras above (Java for LanguageTool, PyTorch for MiniLM) were not installed in the lab.</div>
 <h3>2.1 Dependencies and language resources</h3>
 <table>
 <tr><th>Component</th><th>Library / resource</th><th>Role</th></tr>
@@ -191,10 +213,11 @@ the error, as required by the guidelines.]</i></div>
 <tr><td>Context LM</td><td>NLTK Brown + Reuters + Webtext + NPS-Chat (3.47 M tokens)</td><td>interpolated trigram model</td></tr>
 <tr><td>Phonetics</td><td><code>jellyfish</code> Metaphone</td><td>phonetic candidates &amp; channel bonus</td></tr>
 <tr><td>Grammar</td><td>NLTK averaged-perceptron POS tagger</td><td>rule-based grammar checker</td></tr>
-<tr><td>Baselines / products</td><td>pyspellchecker, TextBlob, SymSpell, autocorrect, Hunspell</td><td>comparison only</td></tr>
+<tr><td>Baselines / products</td><td>LanguageTool (local server), pyspellchecker, TextBlob, SymSpell, autocorrect, Hunspell</td><td>comparison only</td></tr>
+<tr><td>Semantic similarity (evaluation only)</td><td><code>sentence-transformers</code> all-MiniLM-L6-v2</td><td>embedding cosine of expected vs generated sentence</td></tr>
 </table>
 <h3>2.2 Reproducible execution (Virtual Lab)</h3>
-<div class="formula">unzip NLPA1_PS4_Submission.zip &amp;&amp; cd NLPA1_PS4
+<div class="formula">cd NLPApps-Assignment1
 python3 -m venv .venv &amp;&amp; source .venv/bin/activate        # optional
 pip install -r requirements.txt
 python scripts/build_resources.py      # NLTK data + lexicon/LM cache (~30 s, once)
@@ -205,6 +228,25 @@ python scripts/evaluate_task_a.py &amp;&amp; python scripts/evaluate_task_b.py
 python scripts/evaluate_products.py &amp;&amp; python scripts/probe_limitations.py
 python scripts/build_notebook.py       # re-creates the code+output notebook/HTML
 # or simply: bash run_all.sh</div>""")
+
+# Prayogshala run (screenshots taken by the group in the lab; the session URL in the
+# remote-desktop address bar is redacted, the lab host name, user and date stay visible).
+sec.append(f"""
+<h3>2.3 Execution in the BITS Prayogshala virtual lab</h3>
+<p>The repository was cloned in the lab (branch <code>review-fixes-lab-run</code>), the NLTK data and language resources
+were built with <code>scripts/build_resources.py</code> and the Flask app was started with <code>python app.py</code>.
+The first attempt ran <code>app.py</code> before <code>build_resources.py</code> and stopped with
+<code>LookupError: Resource 'brown' not found</code>: the app builds its cache on first use but does not download NLTK data,
+so the documented order (build resources first) matters. Every NLTK package downloaded without a proxy, and the
+cache statistics match the local build (73,754 lexicon entries; 3,472,272 tokens).</p>
+{img('screenshots/lab_01_clone_branch.png', '90%', 'L1 – Cloning the repository in the Prayogshala terminal; the checked-out branch is printed.')}
+{img('screenshots/lab_02_build_resources.png', '90%', 'L2 – <code>build_resources.py</code>: NLTK downloads and the lexicon / Metaphone / trigram cache built in the lab.')}
+{img('screenshots/lab_03_app_running.png', '90%', 'L3 – <code>python app.py</code> serving the application in the lab.')}
+{img('screenshots/lab_04_browser_healthcare.png', '90%', 'L4 – The web UI in the lab browser: healthcare text auto-detected, τ raised to 0.70 by the risk policy, hypertention→hypertension and does→dose applied, “have” left as a suggestion.')}
+{img('screenshots/lab_05_browser_software.png', '90%', 'L5 – Software text: npm, dev, HTTP and URL protected; “left pain” is not corrected (failure case S03, Section 6.7).')}
+{img('screenshots/lab_07_candidate_ranking.png', '90%', 'L7 – Candidate-ranking panel in the lab for <i>acress</i>: P(x|w), context log-probability, score and posterior per candidate. <i>across</i> wins with 0.526 and <i>actress</i> is ranked 8th (0.008) – failure case A24 (Section 5.6) reproduced in the lab.')}
+{img('screenshots/lab_06_terminal_log.png', '90%', 'L6 – Lab terminal: ORIGINAL / CORRECTED text with candidate posteriors for the healthcare, software and general examples (identical to the local run).')}
+""")
 
 # ================================================================== 3. Task A design
 best = tun.iloc[0]
@@ -279,6 +321,10 @@ probabilistic way rather than with ad-hoc rules.</td></tr>
 the evaluation set), maximising <i>J = correction accuracy − 2 × false-correction rate</i>. Best J on dev = {best.J:.3f}
 (CA {best.CA:.3f}, FCR {best.FCR:.3f}).</td></tr>
 </table>
+<div class="box warn"><b>Limit of the tuning.</b> {n_dev_ties} of the 216 settings tie at the best dev score: β, w<sub>LM</sub> and α are
+pinned down, but <i>keep_prior_oov</i> (0.005 / 0.02 / 0.05) and the edit-1 penalty (0.10 / 0.25) make no difference on 24 dev
+sentences. The values used (0.02, 0.10) are therefore judgement calls, not data-supported choices; a larger dev set would be needed
+to tune them.</div>
 <p class="small">Top dev-set settings (from <code>results/taskA_dev_tuning.csv</code>):</p>
 {table(tun.head(5))}
 """)
@@ -342,11 +388,15 @@ places that the baseline cannot handle at all: real-word errors (baseline detect
 fall back to frequency), followed by the <b>real-word module</b>. Removing the <b>protection heuristics</b> keeps correction
 accuracy but introduces false corrections on names and terms, and removing the <b>keep-original</b> option also produces an
 unnecessary change – the two mechanisms are what keep the false-correction rate at zero.</p>
-<h3>5.5 Effect of the confidence threshold (τ = τ<sub>rw</sub>)</h3>
-{table(thrA, ['tau','precision','recall','correction_accuracy','false_correction_rate','sentence_accuracy'], PRETTY)}
-<p>Detection is unaffected by τ (low-confidence errors are still flagged as suggestions); only automatic application changes. Low
-τ maximises correction accuracy but lets one wrong real-word change through; τ ≥ 0.5 eliminates it; τ = 0.9 leaves many genuine errors as
-suggestions only. The default (τ = 0.5, τ<sub>rw</sub> = 0.6) sits at the knee of this trade-off.</p>
+<h3>5.5 Effect of the confidence threshold (τ<sub>rw</sub> = max(τ, 0.6))</h3>
+<p>The sweep uses the same rule as the application, so the τ = 0.5 row reproduces the headline result in Section 5.3.</p>
+{table(thrA, ['tau','tau_rw','precision','recall','correction_accuracy','false_correction_rate','sentence_accuracy'], {**PRETTY, 'tau_rw': 'τ real-word'})}
+<p>Detection is unaffected by τ (low-confidence errors are still flagged as suggestions); only automatic application changes.
+Below 0.5 one unnecessary change gets through: the sentence-initial name <i>Satya</i> is split into “Sat ya” with posterior 0.33,
+a low-confidence edit that τ = 0.5 blocks. Correction accuracy is flat from τ = 0 to 0.7, so 0.5 costs nothing; at τ = 0.9
+genuine fixes are held back as suggestions and correction accuracy falls. (If the real-word threshold is lowered together with
+τ, “to → too” in A20, posterior 0.58, is also applied and τ = 0.5 would reach 86.4%; the default keeps τ<sub>rw</sub> = 0.6
+because real-word changes alter valid words.) The default (τ = 0.5, τ<sub>rw</sub> = 0.6) sits at the knee of this trade-off.</p>
 <h3>5.6 Failure analysis</h3>
 <p>All {len(failA)} sentences the proposed system did not fully correct are listed below, followed by an analysis of the reasons.</p>
 {table(failA, ['id','category','original','expected','Proposed_output'], {'Proposed_output':'System output'})}
@@ -376,21 +426,46 @@ def dm(strategy, dom, col):
     return v(mB, strategy=strategy, domain=dom, col=col)
 
 dom_tbl = mB[mB.strategy != "Strategy 2 (auto domain-ID)"]
+
+# embedding-similarity probe (optional: only if evaluate_task_b.py could load sentence-transformers)
+sem_html = ""
+if semp is not None:
+    sem_html = ("<h4>What the embedding similarity can and cannot see</h4>"
+                + table(semp, ["case", "intended", "edited", "cosine"])
+                + f"""<p>The probe turns the weakness of embedding similarity into a measured finding: the embedding is
+<b>nearly blind to single-token meaning flips</b> – <i>hypotensive → hypertensive</i> scores {sp('polarity flip (clinical)'):.2f},
+<i>prednisolone → prednisone</i> {sp('drug swap'):.2f} and <i>increase → decrease</i> {sp('direction flip'):.2f} – yet a sentence
+whose meaning is intact but contains two uncorrected typos scores only {sp('uncorrected typos'):.2f}, because the typos break into
+unfamiliar sub-word pieces. The cosine therefore ranks a harmless unfixed typo as a <i>bigger</i> meaning change than a dangerous
+drug or polarity swap. Mean cosine still separates the strategies (it falls with every wrongly edited token), but a cosine threshold
+alone cannot serve as the semantic-preservation gate. This is why the proposed architecture (7.1) combines it with explicit
+antonym / drug-name / number invariance checks.</p>""")
 sec.append(f"""
 <h2 class="pb">6. Task B.1 – Experimental Investigation and Adaptive Correction</h2>
 <h3>6.1 Selected domains and dataset</h3>
 <p>Selected domains: <b>Healthcare / clinical communication</b> and <b>Software engineering / technical documentation</b>.
-<code>data/taskB_eval.csv</code> has <b>24 labelled sentences (12 + 12)</b>. Each row holds: id, domain, category, original sentence,
+<code>data/taskB_eval.csv</code> has <b>{nB} labelled sentences ({nB_dom['healthcare']} healthcare + {nB_dom['software']} software,
+{nB_err} error tokens)</b>. Each row holds: id, domain, category, original sentence,
 expected correction, the list of domain terms that must be preserved and a note. Required categories are all covered:
 domain terminology &amp; abbreviations (TERM: H01, S01, S05), spelling + grammar errors together (SPELL+GRAM: H02, H12, S02, S10),
 words whose meaning depends on the domain (CROSS-MEANING: dose/does, patience/patients, pain/pane, loose), domain sentence structures that
 general checkers flag (DOMAIN-STRUCT: “an MRI”, “a UTI”, “an NG tube”, “an HTTP request”, “a URL”), multiple plausible candidates
 (MULTI-CAND: pateint, feaver, atorvastin, cahce, reslt, kubernets), meaning-risk sentences (MEANING-RISK: <i>qhs → has</i>,
-<i>async → sync</i>, <i>hypotensive</i>) and correct sentences (CORRECT). </p>
+<i>async → sync</i>, <i>hypotensive</i>) and correct sentences (CORRECT). Four <b>UNLISTED-TERM</b> sentences (H13, H14, S13, S14)
+were added in the revision: correct domain terms that are <i>not</i> in our lexicon but lie within two edits of a term that is
+(prednisolone/prednisone, esomeprazole/omeprazole, dockerd/docker, eslint/lint). They were chosen by this mechanism and written
+before running the system, to give the domain thresholds a realistic confident-wrong-edit case to act on (Section 6.6).</p>
 <div class="box"><b>Separation of evaluation and development data.</b> Domain rules, lexicons and the domain LM were built only from
-<code>resources/domain/*_lexicon.txt</code> and <code>*_corpus.txt</code> (70 clinical-note / 70 documentation sentences written
+<code>resources/domain/*_lexicon.txt</code> and <code>*_corpus.txt</code> (64 clinical-note / 67 documentation sentences written
 for development), μ was chosen on <code>taskB_dev.csv</code> (12 sentences) and the Task A parameters on <code>taskA_dev.csv</code>.
-<code>make_datasets.py</code> asserts that no evaluation sentence occurs in the development corpora.</div>
+<br><b>Revision – leakage found and fixed.</b> The first version only checked that no evaluation sentence occurs <i>verbatim</i> in
+the corpora. That check missed nine corpus lines that contained the exact phrases deciding some evaluation answers, e.g.
+“The <u>left pane shows</u> the file tree…” (S03, pain→pane), “The <u>function returns a</u> list…” (S02),
+“<u>Increase the dose of</u> furosemide…” (H03) and “<u>A UTI was suspected and</u>…” (H05). Those nine lines were deleted and
+<code>make_datasets.py</code> now rejects any corpus line that shares a <b>word 4-gram</b> with the original or expected text of
+any evaluation sentence. All Task B numbers in this report are from the cleaned corpora. On the original 24 sentences the cleaning
+lowered Strategy 2 correction accuracy from 84.2% to 73.7% and sentence accuracy from 87.5% to 79.2%: the S02 and S03
+corrections had come entirely from the leaked lines. The main conclusion (Strategy 2 ≫ Strategy 1) is unchanged.</div>
 {table(B, ['id','domain','categories','original','expected','protected_terms'], {'protected_terms':'terms to preserve'})}
 <h3>6.2 Grammar component</h3>
 <p>A lightweight rule-based checker (<code>spellcore/grammar.py</code>) runs after spelling correction: tokenization → NLTK POS tagging →
@@ -425,34 +500,50 @@ acronyms read as words (JSON, NASA, COVID) use the word sound</td></tr>
 dose edit can harm a patient), software τ = 0.55 / 0.65</td></tr>
 <tr><td>+</td><td>Domain identification</td><td>Naive Bayes over content words + lexicon-hit bonus, used when the user does not specify the domain</td></tr>
 </table>
-<p class="small">μ selection on the development set (taskB_dev.csv): any μ ≥ 0.2 recovers all dev errors while μ = 0 does not; 0.35 was chosen as the
-middle of the plateau so the general LM still contributes.</p>
-{table(mu, ['mu','correction_accuracy','false_correction_rate','semantic_preservation','sentence_accuracy'], PRETTY)}
-<h3>6.5 Results – Strategy 1 vs Strategy 2 (same 24-sentence dataset)</h3>
+<p class="small"><b>μ is not really tuned.</b> The development set (taskB_dev.csv) has only 12 sentences and
+{int(mu.errors.iloc[0])} error tokens. Every μ ≥ 0.1 scores 100% on it and μ = 0 does not, so the sweep shows only that the domain
+LM is <i>needed</i>; it cannot distinguish 0.1 from 0.7. μ = 0.35 is a judgement call (middle of the plateau, most of the weight
+stays on the far larger general LM), not a data-supported optimum.</p>
+{table(mu, ['mu','errors','correction_accuracy','false_correction_rate','semantic_preservation','sentence_accuracy'], PRETTY)}
+<h3>6.5 Results – Strategy 1 vs Strategy 2 (same {nB}-sentence dataset)</h3>
 <div class="box"><b>Evaluation criteria.</b> Correction accuracy (CA) and false-correction rate (FCR) as defined in 5.2.
 <b>Terminology preservation rate</b> = share of the annotated domain-term tokens (column <i>protected_terms</i>) left unchanged.
 <b>Semantic preservation</b> is assessed per sentence: a sentence is <i>meaning-preserving</i> if the system makes <b>no
 meaning-altering edit</b>, i.e. it never changes a token that was already correct and never turns an erroneous token into
 anything other than the intended word (a missed error leaves the writer’s meaning intact, so it does not count). This is a strict,
 reference-based criterion; every flagged case was also checked manually (e.g. <i>async→sync</i> and <i>qhs→was</i> are polarity /
-instruction changes). Embedding-based similarity is discussed in 7.1 as the production version.</div>
-{table(dom_tbl, ['strategy','domain','sentences','errors','correction_accuracy','false_correction_rate','false_corrections','term_preservation','semantic_preservation','sentence_accuracy'], PRETTY)}
+instruction changes). Because it counts wrong and unnecessary edits, it is <i>not independent</i> of the false-correction rate
+(it is essentially FCR measured per sentence and including wrong corrections of real errors).
+<br><b>Second, model-based measure.</b> We therefore also report the sentence-embedding cosine
+<i>cos(E(expected), E(generated))</i> with all-MiniLM-L6-v2 (mean and minimum per strategy, columns <i>sem cos</i>), and test what it
+can and cannot see in the probe below.</div>
+{table(dom_tbl, ['strategy','domain','sentences','errors','correction_accuracy','false_correction_rate','false_corrections','term_preservation','semantic_preservation','sentence_accuracy'] + (['sem_cos_mean','sem_cos_min'] if 'sem_cos_mean' in dom_tbl else []), {**PRETTY, 'sem_cos_mean': 'sem cos (mean)', 'sem_cos_min': 'sem cos (min)'})}
 {img('results/taskB_strategies.png', '100%', 'Figure 6 – Strategy 1 vs Strategy 2 per domain.')}
-<p>Strategy 2 improves every criterion in <b>both</b> domains: correction accuracy {P(S1.correction_accuracy)} → <b>{P(S2.correction_accuracy)}</b>,
+<p>Strategy 2 is better than Strategy 1 on every criterion in <b>both</b> domains: correction accuracy {P(S1.correction_accuracy)} → <b>{P(S2.correction_accuracy)}</b>,
 false-correction rate {P(S1.false_correction_rate)} → <b>{P(S2.false_correction_rate)}</b>, terminology preservation
 {P(S1.term_preservation)} → <b>{P(S2.term_preservation)}</b> and semantic preservation {P(S1.semantic_preservation)} →
-<b>{P(S2.semantic_preservation)}</b>. The software domain benefits most (CA {P(dm('Strategy 1 (general)','software','correction_accuracy'))} →
+<b>{P(S2.semantic_preservation)}</b>. The software domain gains most in relative terms (CA {P(dm('Strategy 1 (general)','software','correction_accuracy'))} →
 {P(dm('Strategy 2 (domain-adaptive)','software','correction_accuracy'))}) because its jargon is furthest from general English.
-With automatic domain identification (accuracy {P(did_acc)} on the 24 sentences) Strategy 2 still reaches CA {P(S2a.correction_accuracy)} and
-FCR {P(S2a.false_correction_rate)}.</p>
+With automatic domain identification (accuracy {P(did_acc)} on the {nB} sentences) Strategy 2 reaches CA {P(S2a.correction_accuracy)} and
+FCR {P(S2a.false_correction_rate)}. Strategy 2 still makes one confident wrong edit: <i>prednisolone → prednisone</i> (H13), a
+different drug, proposed by the domain-lexicon candidate generator (Section 6.7).</p>
+<div class="box warn"><b>How much to trust these numbers.</b> The set has only {nB_err} error tokens, so <b>one token is worth about
+{100 / nB_err:.0f} percentage points</b> of correction accuracy, and {int(S2.false_corrections)} false correction(s) separate Strategy 2 from a
+“perfect” false-correction rate. Differences of one or two tokens between variants (ablation, thresholds) are within noise; only the
+large gap between Strategy 1 and Strategy 2 ({int(round((S2.correction_accuracy - S1.correction_accuracy) * nB_err))} more error tokens corrected,
+{int(S1.false_corrections - S2.false_corrections)} fewer false corrections) should be read as a robust finding. We avoid headline claims of
+100%: per-domain values of 100% below (e.g. software terminology) are measured on 12–14 sentences.</div>
+{sem_html}
 <p><b>Per-sentence record</b> (original, expected, generated, unnecessary modifications):</p>
 {table(perB, ['id','original','expected','S1_generated','S1_unnecessary_modifications','S2_generated','S2_unnecessary_modifications'],
        {'S1_generated':'Strategy 1 output','S1_unnecessary_modifications':'S1 unnecessary','S2_generated':'Strategy 2 output','S2_unnecessary_modifications':'S2 unnecessary'})}
 <h4>Ablation – contribution of each domain component</h4>
 {table(ablB, ['variant','correction_accuracy','false_correction_rate','term_preservation','semantic_preservation','sentence_accuracy'], PRETTY)}
-<p>The domain LM carries most of the correction gain (real-word decisions dose/patients/pane and ranking cache vs cause); the
-initialism rule is what removes all grammar false corrections; the lexicon contributes the repaired drug / tool names. Removing the
-domain thresholds <i>raises</i> CA – discussed next.</p>
+<p>The domain LM carries most of the correction gain (real-word decisions dose/patients and ranking cache vs cause); the
+initialism rule is what removes the grammar false corrections on “an MRI”, “a UTI”, “an HTTP”; the lexicon contributes the repaired
+drug / tool names. Removing the domain thresholds <i>raises</i> CA ({P(S2.correction_accuracy)} → {P(abl_nothr.correction_accuracy)})
+with the same false-correction rate – discussed next. (After the leakage fix the domain LM no longer corrects <i>pain → pane</i>
+or <i>return → returns</i>: those wins had come from the leaked corpus lines.)</p>
 <h3>6.6 Confidence-threshold analysis</h3>
 <p>The decision measure is the softmax-normalised ranking score (posterior of the best alternative). Four thresholds were evaluated
 for both strategies (τ = τ<sub>rw</sub>, domain policy overridden):</p>
@@ -464,43 +555,95 @@ for both strategies (τ = τ<sub>rw</sub>, domain policy overridden):</p>
 and raises terminology preservation to 100%, but correction accuracy collapses
 ({P(v(thrB,tau=0.3,strategy='Strategy 1',domain='all',col='correction_accuracy'))} → {P(v(thrB,tau=0.9,strategy='Strategy 1',domain='all',col='correction_accuracy'))}).
 A threshold alone cannot fix a general model: the wrong edits (async→sync, npm→not) are made with <i>high</i> confidence.</li>
-<li><b>Strategy 2</b> has zero false corrections at every τ, so the threshold only trades away recall: CA stays at
-{P(v(thrB,tau=0.5,strategy='Strategy 2',domain='all',col='correction_accuracy'))} up to τ = 0.5, then drops to
-{P(v(thrB,tau=0.7,strategy='Strategy 2',domain='all',col='correction_accuracy'))} (0.7) and {P(v(thrB,tau=0.9,strategy='Strategy 2',domain='all',col='correction_accuracy'))} (0.9).
-The edits lost at τ = 0.7 are the subject–verb agreement fixes (rule confidence 0.65), which become suggestions.</li>
-<li>Consequently the healthcare policy τ = 0.70 deliberately accepts a lower automatic correction rate (H02, H12 are only
-<i>suggested</i>) in exchange for a margin of safety on unseen text. Because the dataset contains no wrong high-confidence
-edit by Strategy 2, this margin cannot be measured here – it is a risk decision, and in the UI those edits are still one click away.</li>
+<li><b>Strategy 2</b> now shows the trade-off too. Its false-correction rate falls from
+{P(s2_thr.loc[0.3,'false_correction_rate'])} (τ = 0.3) to {P(s2_thr.loc[0.5,'false_correction_rate'])} (0.5),
+stays at {P(s2_thr.loc[0.7,'false_correction_rate'])} at 0.7 and reaches {P(s2_thr.loc[0.9,'false_correction_rate'])} only at 0.9,
+while correction accuracy falls {P(s2_thr.loc[0.5,'correction_accuracy'])} → {P(s2_thr.loc[0.7,'correction_accuracy'])} →
+{P(s2_thr.loc[0.9,'correction_accuracy'])}. Raising τ from 0.3 to 0.5 is what blocks the low-confidence look-alike edits
+<i>dockerd → docker</i> (posterior 0.40) and <i>eslint → lint</i> (0.32) on the UNLISTED-TERM sentences, so a threshold does protect
+against <i>uncertain</i> wrong edits. The edits lost at τ = 0.7 are the subject–verb agreement fixes (rule confidence 0.65),
+which become suggestions.</li>
+<li><b>Does the strict healthcare threshold buy safety?</b> On this data, <b>no</b>. The one confident wrong edit Strategy 2 makes,
+<i>prednisolone → prednisone</i> (H13, posterior 0.74), is <i>above</i> the healthcare τ = 0.70, so the threshold does not block
+it; only τ = 0.9 would, at the cost of {int(round((s2_thr.loc[0.5,'correction_accuracy'] - s2_thr.loc[0.9,'correction_accuracy']) * nB_err))}
+genuine corrections. Meanwhile τ = 0.70 turns two correct SVA fixes (H02, H12) into suggestions: the ablation without domain
+thresholds has CA {P(abl_nothr.correction_accuracy)} vs {P(S2.correction_accuracy)} with an identical false-correction rate. The measured
+cost is real and the measured benefit is zero. We keep τ = 0.70 as a <i>risk-policy</i> choice (wrong clinical edits are far
+costlier than missed ones, and in the UI the suggestions are one click away), but the evidence says a global threshold is the wrong
+tool: the dangerous edit is confident. What would have blocked it is an <b>edit-type rule</b> – never auto-apply an edit that turns
+one drug name into another – which is part of the proposed architecture (7.1).</li>
 </ul>
 <h3>6.7 Failure cases and their sources</h3>
 <table>
 <tr><th>Case</th><th>What happened</th><th>Source of failure</th></tr>
+<tr><td>H13 “Start <u>prednisolone</u> 5 mg po daily” (Strategy 2)</td><td>wrongly changed to <i>prednisone</i> (posterior 0.74, auto-applied)</td>
+<td><b>Vocabulary limitation + candidate ranking</b>: prednisolone is a valid drug missing from the 158-term lexicon; the domain-lexicon
+generator proposes the listed <i>prednisone</i> (2 edits, P(x|w) = 0.002) and the LM strongly prefers it (log-prob −17.8 vs −22.2 for
+keeping <i>prednisolone</i>) because prednisone is far more frequent, in wordfreq and in the domain corpus. The LM gap outweighs the
+channel penalty, giving posterior 0.74 vs 0.26 for “keep original”. A lexicon cannot tell a typo from a look-alike name. LanguageTool makes the same class of error
+(esomeprazole → omeprazole, Section 7.3).</td></tr>
 <tr><td>S10 “The tests <u>passes</u>”</td><td>missed by both strategies</td><td><b>Grammatical analysis</b>: the POS tagger labels <i>passes</i> as NNS
-(plural noun) after “tests”, so the SVA rule never sees a verb.</td></tr>
-<tr><td>S02 “The function <u>return</u>” (Strategy 1)</td><td>missed</td><td><b>Grammatical analysis</b>: tagged VB instead of VBP; the rule only fires on VBP.
-(Strategy 2 still gets it right, but through the <i>real-word</i> module: the software LM makes the edit-1 neighbour
-<i>returns</i> far more probable after “The function” – a statistical rescue of a grammar miss.)</td></tr>
+(plural noun) after “tests”, so the SVA rule never sees a verb. (LanguageTool’s sentence-start agreement rule catches it.)</td></tr>
+<tr><td>S02 “The function <u>return</u>”</td><td>missed by both strategies</td><td><b>Grammatical analysis</b>: tagged VB instead of VBP; the rule only fires on VBP.
+In the first version Strategy 2 “fixed” it through the real-word module, but only because a leaked corpus line contained
+“The function returns a” (Section 6.1).</td></tr>
+<tr><td>S03 “The left <u>pain</u> shows the list of open files”</td><td>missed by Strategy 2; auto domain-ID says <i>healthcare</i> (P = 0.69)</td>
+<td><b>Contextual ambiguity + vocabulary limitation</b>: after removing the leaked “left pane shows” line, the 67-sentence software corpus
+has no evidence for “left pane”, so the real-word module keeps <i>pain</i>. The classifier is misled by the same word – “pain” is a
+strong clinical cue – a clean example of a word whose meaning (and domain) depends on context.</td></tr>
 <tr><td>H02 / H12 “The patient <u>have</u>”, “her sats <u>is</u>” (Strategy 2)</td><td>flagged, not applied</td><td><b>Candidate-ranking confidence / threshold</b>:
 noun-phrase SVA edits have confidence 0.65 &lt; healthcare τ = 0.70.</td></tr>
 <tr><td>S06 with auto domain-ID: “cahce → cause”</td><td>wrong correction</td><td><b>Incorrect domain assumption</b>: the classifier labelled the sentence
 <i>general</i> (only “query” is domain-specific), so the software LM was not used.</td></tr>
-<tr><td>Probe: “The developer complained of left <u>pain</u> after typing” (software profile)</td><td>pain → pane</td><td><b>Contextual ambiguity + domain over-trust</b>:
-the software LM strongly prefers “left pane”; a medical sense inside a technical document is changed.</td></tr>
 <tr><td>Probe: “Pt said <u>im</u> feeling better” (healthcare profile)</td><td>not corrected to I'm</td><td><b>Vocabulary limitation</b>: <i>im</i> (intramuscular) is a
 protected clinical abbreviation, masking the informal contraction.</td></tr>
 </table>
 <p class="small">Probe sentences (<code>scripts/probe_limitations.py</code>, not part of the scored set):</p>
 {table(probes, ['profile','input','strategy1','strategy2','what_it_tests'])}
 <h3>6.8 Does the enhancement help consistently?</h3>
-<p>Yes on the evaluation set: Strategy 2 improves both domains on every criterion and never adds an unnecessary modification.
-However, the probes show <b>new limitations</b> that a uniform system does not have: (i) a domain profile can <i>over-trust</i> its
-LM and impose a domain sense on an out-of-domain word (pain→pane); (ii) the protected lexicon can <i>mask</i> genuine errors that
-collide with abbreviations (im, or, pt); (iii) everything depends on the domain being right – a mis-identified domain silently falls
-back to the weaker general behaviour; and (iv) a stricter clinical threshold reduces automatic grammar correction. These motivate the
-safeguards in the proposed architecture (Section 7).</p>
+<p>Mostly yes, but not evenly. Strategy 2 improves both domains on every criterion: healthcare CA
+{P(dm('Strategy 1 (general)','healthcare','correction_accuracy'))} → {P(s2_hc.correction_accuracy)}, software
+{P(dm('Strategy 1 (general)','software','correction_accuracy'))} → {P(s2_sw.correction_accuracy)}. Software is still the weaker domain
+in absolute terms, because two of its errors (S02, S10) are grammar errors that our POS-tag rules miss and one (S03) needs a domain
+phrase the small corpus does not contain. The enhancement also introduces <b>new limitations</b> that a uniform system does not have:
+(i) the domain-lexicon candidate generator can turn a valid but unlisted term into a listed look-alike (prednisolone → prednisone,
+the only false correction Strategy 2 makes); (ii) the protected lexicon can <i>mask</i> genuine errors that collide with
+abbreviations (im, or, pt); (iii) everything depends on the domain being right – a mis-identified domain (S03, S06) silently falls
+back to the wrong profile; (iv) a stricter clinical threshold reduces automatic grammar correction without blocking the confident
+wrong edit; and (v) the domain LM is <b>fragile to single corpus lines</b>: removing one line (“The left pane shows…”) removed both a
+correct fix (S03) and the over-correction “left pain → pane” that the first version made on medical sentences in software text
+(the probe now passes). Behaviour that depends on one sentence of a 67-sentence corpus will not transfer to unseen text. These
+motivate the safeguards in the proposed architecture (Section 7).</p>
 """)
 
 # ================================================================== 7. Task B.2
+# --- product-comparison details (LanguageTool match log, manual products)
+pps = R("products_per_sentence.csv")
+lt_col = next((c for c in pps.columns if c.startswith("LanguageTool")), None)
+
+
+def _case_only_changes(orig, out, exp):
+    """count tokens the product changed ONLY in capitalisation where no change was expected"""
+    n = 0
+    for o, g, e in zip(orig.split(), out.split(), exp.split()):
+        if o != g and o.lower() == g.lower() and o == e:
+            n += 1
+    return n
+
+
+lt_case_only = sum(_case_only_changes(r.original, r[lt_col], r.expected) for _, r in pps.iterrows()) if lt_col else 0
+lt_html = ""
+if lt_rows is not None:
+    lt_html = ('<p class="small">LanguageTool matches on the evaluation set (<code>results/products_languagetool_matches.csv</code>):</p>'
+               + table(lt_rows, ["sentence", "flagged_text", "rule_id", "category", "top_replacement"]))
+if manual_tested:
+    manual_note = (f"Manually tested and scored with the same metrics: {', '.join(manual_tested)} "
+                   "(outputs pasted into <code>results/manual_products_template.csv</code>).")
+else:
+    manual_note = ("<b>Grammarly</b> and <b>Microsoft Word / Editor</b> are proprietary cloud or desktop services with no local or "
+                   "scriptable interface, so they were not run by our scripts. <code>results/manual_products_template.csv</code> lists the "
+                   f"{nB} sentences; pasting each product’s accepted-suggestion output into its column makes "
+                   "<code>evaluate_products.py</code> score it automatically. <i>[Group: fill this in before submission, or keep this note.]</i>")
 sec.append(f"""
 <h2 class="pb">7. Task B.2 – Technical Design and Critical Evaluation</h2>
 <h3>7.1 Proposed architecture</h3>
@@ -518,26 +661,34 @@ domain decisions must fall back safely.</td></tr>
 (2) domain lexicons, (3) the “keep original” hypothesis scored by the domain LM, (4) NER for names, drugs and tools. In our data this
 moved terminology preservation from {P(S1.term_preservation)} to {P(S2.term_preservation)}.</td></tr>
 <tr><td>Words valid in several domains with different meanings</td><td>Sense is decided by the <i>domain-weighted context</i> rather than a global
-dictionary: P(w | context, domain). dose/does, patience/patients, pain/pane were fixed only with the domain LM. To avoid the
-“left pain” over-trust, contextual embeddings check that the replacement fits the local sentence semantics (a body-part / symptom context
-vetoes <i>pane</i>).</td></tr>
+dictionary: P(w | context, domain). dose/does and patience/patients were fixed only with the domain LM. S03 shows the inverse
+problem: “left pain” in a software sentence was both left uncorrected (no corpus evidence for “left pane”) and classified as
+<i>healthcare</i>. Sense decisions need more than one corpus line of evidence: a masked LM conditioned on the whole sentence
+(“shows the list of open files” → UI element) and a domain posterior that is aggregated over the document, not the sentence.</td></tr>
 <tr><td>Role of embeddings, POS, parsing, NER, domain LMs</td><td><b>Masked LMs</b> (BioBERT / CodeBERT) re-rank candidates with full bidirectional context –
 the fix for “acress”, “fligt” and long-distance real-word errors. <b>POS tagging</b> drives grammar rules, but our S10/S02 failures show
 tagger errors on domain text; a <b>dependency parser</b> finds the true subject–verb pair (tests ← pass) independent of the tag.
 <b>NER</b> protects drug, gene, product and person names. <b>Domain LMs</b> supply the frequency evidence that our ablation shows is the
 largest single contributor.</td></tr>
-<tr><td>Does a grammatical correction change the meaning?</td><td>Semantic preservation gate: (a) sentence-embedding cosine(original, corrected) ≥ a
-domain threshold, (b) invariance checks on entities, numbers, units and protected terms, (c) a polarity / antonym list
-(hypo↔hyper, async↔sync, increase↔decrease, positive↔negative). An edit that fails any check is downgraded to a suggestion.</td></tr>
+<tr><td>Does a grammatical correction change the meaning?</td><td>Semantic preservation gate with three checks, because our MiniLM probe
+(6.5) shows an embedding alone is not enough: hypotensive→hypertensive scores 0.88 and prednisolone→prednisone 0.98, higher than a
+sentence with two harmless typos (0.54). (a) Sentence-embedding cosine catches gross rewrites only (low cosine → suggest);
+(b) invariance checks on entities, <b>drug names</b>, numbers, units and protected terms – an edit that turns one drug or entity into
+another is never auto-applied; (c) a polarity / antonym list (hypo↔hyper, async↔sync, increase↔decrease, positive↔negative).
+An edit that fails any check is downgraded to a suggestion.</td></tr>
 <tr><td>Sentences mixing domains</td><td>Per-token protection uses the <i>union</i> of the lexicons of all domains with posterior above a floor, and the
 LM is a mixture P = Σ<sub>d</sub> π<sub>d</sub>·P<sub>d</sub> with the classifier posteriors as weights (the npm-in-a-clinical-note probe).</td></tr>
 <tr><td>New domain with little annotated data</td><td>Unsupervised resources first: mine candidate terms from a small raw corpus (tokens frequent in-domain but rare
-in wordfreq), train an n-gram LM on it (our domain corpora are only 70 sentences each, yet μ = 0.35 gave the full gain), bootstrap
+in wordfreq), train an n-gram LM on it (our domain corpora are only 64–67 sentences each and still raised CA by
+{int(round((S2.correction_accuracy - abl_ref_mu0) * nB_err))} error tokens over μ = 0 – but S02/S03 show that single lines carry
+too much weight, so a few thousand raw sentences are needed for robust behaviour), bootstrap
 thresholds from a few dozen labelled sentences, and learn from user accept/reject decisions; optionally adapt a masked LM with
 continued pre-training.</td></tr>
 <tr><td>Thresholds where wrong edits are costly</td><td>Choose τ on a dev set to satisfy a target false-correction rate (e.g. ≤ 0.5%) rather than to maximise
 accuracy, use the <i>margin</i> between the two best candidates as a second test, and set separate τ for drug names, numbers and
-negations. Our threshold study shows FCR falls monotonically with τ, so this is a constrained choice on the curve.</td></tr>
+negations. Our threshold study shows FCR falls monotonically with τ, but also that a global τ is a blunt tool: the dangerous
+prednisolone→prednisone edit had posterior 0.74, so blocking it with τ alone costs most automatic corrections (τ = 0.9). Edit-type
+rules (drug→drug, number, negation: always suggest) remove the risky class at no cost to ordinary typo fixes.</td></tr>
 <tr><td>When to auto-apply, suggest or retain</td><td><b>Auto-apply</b>: posterior ≥ τ<sub>auto</sub>, margin large, semantic gate passed, token not protected.
 <b>Suggest</b>: τ<sub>suggest</sub> ≤ posterior &lt; τ<sub>auto</sub>, or any semantic/entity risk. <b>Retain</b>: “keep original” is the top hypothesis,
 the token is a protected term, or no candidate exists.</td></tr>
@@ -553,29 +704,42 @@ the token is a protected term, or no candidate exists.</td></tr>
 <tr><td>Interpretability</td><td>Full</td><td>Full (scores shown in UI)</td><td>Low</td><td>Very low</td><td>High</td></tr>
 </table>
 <p><b>Selected: E – hybrid.</b> Our experiments show that the rule + lexicon layer gives terminology and structure preservation, and the
-statistical domain LM gives most of the correction gain, both on a laptop CPU, from 70 unlabelled sentences per domain, with every
+statistical domain LM gives most of the correction gain, both on a laptop CPU, from 64–67 unlabelled sentences per domain, with every
 decision explainable in the UI (an audit requirement in healthcare). Seq2seq GEC is rejected for these domains because it may rewrite
 dosages or code tokens and needs parallel data we do not have; a masked LM is added only as a re-ranker for low-margin tokens, where
 our failure cases (acress, fligt, long-range real-word errors) show it is needed.</p>
-<h3>7.3 Evaluation of existing products (common subset = the 24 Task B sentences)</h3>
+<h3>7.3 Evaluation of existing products (common subset = all {nB} Task B sentences)</h3>
+<p><b>LanguageTool</b> is a full spelling <i>and grammar</i> checker (the open-source engine behind languagetool.org). It was run
+through <code>language_tool_python</code>, which starts a LanguageTool server <b>locally</b> (Java 17), so no evaluation text left
+the machine. Each LanguageTool match was mapped onto our tokens: a match covering one word with a one-word replacement was applied
+(what “accept suggestion” does); {int(prod[prod['product'].str.startswith('LanguageTool')]['unaligned'].iloc[0]) if has_lt else 0}
+matches that rewrite several words or only concern punctuation were counted as detections without changing the text. The five
+spelling libraries are shown for reference.</p>
 {table(prod, ['product','correction_accuracy','false_correction_rate','false_corrections','term_preservation','semantic_preservation','sentence_accuracy'], {**PRETTY,'product':'Product'})}
+{lt_html}
 <ul>
-<li><b>Terminology:</b> all five off-the-shelf checkers modify domain terms (term preservation 41–74%): e.g. Hunspell and SymSpell rewrite
-<i>npm, qhs, hx, kubectl, async, stdout</i>; TextBlob even changes correct common words. None protects ALL-CAPS initialisms or code tokens.</li>
-<li><b>Domain structures:</b> none of them checks articles or agreement (they are spell checkers), so they neither break nor fix
-“an MRI”/“The patient have”.</li>
-<li><b>Unnecessary corrections:</b> false-correction rates of 6.5–14.8% versus {P(S2.false_correction_rate)} for Strategy 2; none can
-detect real-word errors such as <i>does → dose</i>.</li>
+<li><b>Terminology:</b> every off-the-shelf checker modifies domain terms (term preservation
+{P(prod[~prod['product'].str.startswith('Our')].term_preservation.min())}–{P(prod[~prod['product'].str.startswith('Our')].term_preservation.max())}).
+LanguageTool proposes <i>qhs → NHS</i>, <i>hx → he</i>, <i>kubectl → subject</i>, <i>dockerd → docked</i> and, like our Strategy 2,
+turns a valid drug into a look-alike (<i>esomeprazole → omeprazole</i>). Hunspell and SymSpell rewrite <i>npm, qhs, hx, kubectl, async,
+stdout</i>; TextBlob even changes correct common words.</li>
+<li><b>Domain structures:</b> LanguageTool handles initialism articles correctly (it does <i>not</i> “fix” “an MRI”, “a UTI”,
+“an HTTP request” – unlike our Strategy 1), and its agreement rules catch “She <u>have</u>” and “The tests <u>passes</u>” (S10,
+which both our strategies miss). It misses “The patient have” (H02) and “her sats is” (H12), and suggests “to false to → too false
+to” (S07), a style rule misfiring on a configuration instruction. The spelling libraries check no grammar at all.</li>
+<li><b>Unnecessary corrections:</b> LanguageTool’s false-correction rate is close to our Strategy 1; {lt_case_only} of its
+{int(prod[prod['product'].str.startswith('LanguageTool')]['false_corrections'].iloc[0]) if has_lt else 0} unnecessary edits are
+capitalisation only (po → PO, npm → NPM, eslint → ESLint), arguably harmless. None of the products detects domain real-word
+errors such as <i>does → dose</i> or <i>patience → patients</i>.</li>
 </ul>
-<div class="box warn"><b>Functionality that could not be tested.</b> LanguageTool (needs a Java server download or its public API), Grammarly and
-Microsoft Editor (proprietary web/desktop services) could not be reached from the execution environment (no outbound network access to
-these services). Their grammar, style and domain-dictionary features were therefore not measured. The common subset
-(<code>data/taskB_eval.csv</code>) can be pasted into their web interfaces to extend this table; <code>results/products_per_sentence.csv</code>
-is the template for recording the outputs.</div>
+<div class="box warn"><b>Functionality that could not be tested.</b> {manual_note}
+LanguageTool was run with its default rules only: its <i>Premium</i> (paid) rules, user dictionaries and the style/picky categories
+were not evaluated. No product’s “domain” or “tone” setting was tested.</div>
 <h3>7.4 High-stakes application scenarios</h3>
 <table>
 <tr><th>Scenario</th><th>What can go wrong (observed)</th><th>Mitigation in the proposed architecture</th></tr>
-<tr><td><b>Clinical documentation / e-prescribing</b></td><td><i>qhs → was</i> removes the bedtime schedule; <i>hypotensive ↔ hypertensive</i> or
+<tr><td><b>Clinical documentation / e-prescribing</b></td><td><i>qhs → was</i> removes the bedtime schedule; <i>prednisolone → prednisone</i>
+(our Strategy 2) and <i>esomeprazole → omeprazole</i> (LanguageTool) silently substitute a different drug; <i>hypotensive ↔ hypertensive</i> or
 <i>insulin dose</i> edits invert a treatment decision; “a UTI → an UTI” erodes trust in the tool.</td><td>Clinical lexicon + dosage-pattern
 protection; high τ (0.70) and margin rule; polarity/antonym and number/unit invariance in the semantic gate; drug-name edits are never
 auto-applied, only suggested; full audit log of accepted/rejected edits.</td></tr>
@@ -595,9 +759,14 @@ conventional dictionary + edit-distance checker on 45 labelled sentences (correc
 F1 {base_f1:.3f} → {prop_f1:.3f}, no false corrections). Extending it with a grammar component exposed the limits of
 general-purpose correction on clinical and software text – jargon destroyed, valid initialism articles “fixed”, domain senses missed.
 Five lightweight domain-adaptation techniques, chiefly a domain n-gram LM and terminology protection, raised correction accuracy from
-{P(S1.correction_accuracy)} to {P(S2.correction_accuracy)} while eliminating unnecessary modifications. The remaining failures
-(POS-tagger errors, short context windows, domain over-trust, lexicon masking) define the next steps captured in the proposed hybrid
-architecture: dependency-based grammar, masked-LM re-ranking for uncertain tokens and a semantic-preservation gate before any automatic edit.</p>
+{P(S1.correction_accuracy)} to {P(S2.correction_accuracy)} and cut false corrections from {int(S1.false_corrections)} to
+{int(S2.false_corrections)} on {nB} sentences ({nB_err} error tokens – small enough that only this large gap is a robust finding).
+Fixing a phrase-level leak between the development corpus and the evaluation set lowered the Strategy 2 numbers by about ten points,
+a reminder that a tiny domain LM is driven by individual lines. The remaining failures (POS-tagger errors, look-alike drug names,
+short context windows, lexicon masking, sentence-level domain errors) and two negative results – a global clinical threshold did not
+block the one dangerous edit, and embedding cosine is nearly blind to polarity and drug swaps – define the proposed hybrid architecture:
+dependency-based grammar, masked-LM re-ranking for uncertain tokens, edit-type rules for drugs, numbers and negations, and a
+semantic-preservation gate that does not rely on embeddings alone.</p>
 <h2>9. References</h2>
 <ol class="small">
 <li>D. Jurafsky &amp; J. H. Martin, <i>Speech and Language Processing</i>, 3rd ed. draft, Appendix B “Spelling Correction and the Noisy Channel”.</li>
@@ -616,20 +785,23 @@ architecture: dependency-based grammar, masked-LM re-ranking for uncertain token
 (v3.1); Hunspell en_US dictionary (SCOWL-based, see <code>resources/hunspell/COPYRIGHT</code>) read with <i>spylls</i>; <i>jellyfish</i>;
 Flask; pyspellchecker; TextBlob; symspellpy (frequency_dictionary_en_82_765); autocorrect; matplotlib; pandas; Playwright (screenshots);
 Graphviz (diagrams).</li>
+<li>LanguageTool (open-source, LGPL), languagetool.org, run locally via <i>language_tool_python</i>.</li>
+<li>N. Reimers &amp; I. Gurevych (2019). Sentence-BERT. <i>EMNLP</i>; W. Wang et al. (2020). MiniLM. <i>NeurIPS</i> – model
+<i>sentence-transformers/all-MiniLM-L6-v2</i>, used only for the evaluation metric.</li>
 </ol>
-<p class="small">No pretrained neural models were used in the implemented system. Domain lexicons and development corpora were written by the group for this
-assignment.</p>
+<p class="small">No pretrained neural models are used by the implemented checker; MiniLM is used only to compute the embedding-similarity
+evaluation measure. Domain lexicons and development corpora were written by the group for this assignment.</p>
 <h2 class="pb">Appendix A – Application workflow screenshots</h2>
 {img('screenshots/02_taskA_nonword_ranking.png','90%','A1 – Non-word errors detected and corrected; candidate ranking for “recieve”; proper nouns protected (dotted).')}
 {img('screenshots/05_accept_reject_finalize.png','90%','A2 – Accept / reject workflow; “pakage” correction rejected by the user before finalising.')}
 {img('screenshots/06_taskA_realword.png','90%','A3 – Real-word errors (then→than, peace→piece, weather→whether) with confusion-set candidates.')}
 {img('screenshots/07_software_strategy1_general.png','90%','A4 – Software text under Strategy 1: npm→not, dev→web, article rule breaks “an HTTP”, “a URL”; pain not corrected.')}
-{img('screenshots/08_software_strategy2_domain.png','90%','A5 – Same text under Strategy 2 (software): terms protected, pain→pane, articles kept.')}
+{img('screenshots/08_software_strategy2_domain.png','90%','A5 – Same text under Strategy 2 (software): terms protected, articles kept; “left pain” is not corrected (no corpus evidence after the leakage fix, failure S03).')}
 {img('screenshots/09_healthcare_strategy1_general.png','90%','A6 – Clinical text under Strategy 1: qhs→was, “An MRI”→“A MRI”, does not corrected.')}
 {img('screenshots/10_healthcare_strategy2_autodetect.png','90%','A7 – Strategy 2 with automatic domain identification (healthcare, P=1.0): does→dose, terms protected.')}
 {img('screenshots/11_healthcare_threshold_suggest_only.png','90%','A8 – Healthcare threshold τ=0.70: SVA edit “have→has” (confidence 0.65) is only suggested.')}
 {img('screenshots/12_failure_case_fligt.png','90%','A9 – Failure case: “long fligt” → “list” (LM dominance); “it’s” not corrected.')}
-{img('screenshots/13_failure_case_domain_overtrust.png','90%','A10 – Failure case: software profile changes a medical “left pain” to “pane”.')}
+{img('screenshots/13_failure_case_drug_lookalike.png','90%','A10 – Failure case H13: the healthcare profile changes the valid drug “prednisolone” into the listed look-alike “prednisone” (posterior 0.74 ≥ τ = 0.70).')}
 {img('screenshots/14_terminal_output.png','90%','A11 – Server terminal: original / corrected text, decisions and protected tokens per request.')}
 """)
 

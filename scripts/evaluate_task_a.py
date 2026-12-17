@@ -93,10 +93,13 @@ def main():
     write_csv(os.path.join(RES, "taskA_ablation.csv"), abl)
 
     # ------------------------------------------------------------ thresholds
+    # Same rule as the app and the headline run: real-word edits need max(tau, 0.6), so the
+    # tau = 0.5 row reproduces taskA_metrics.csv exactly. tau_rw is written out for clarity.
     thr = []
     for tau in [0.0, 0.3, 0.5, 0.7, 0.9]:
-        m, _, _ = evaluate(pipeline.intelligent(tau=tau, tau_rw=max(tau, 0.0)), data)
-        thr.append({"tau": tau, **{k: round(m[k], 4) for k in METRICS}})
+        tau_rw = max(tau, 0.6)
+        m, _, _ = evaluate(pipeline.intelligent(tau=tau, tau_rw=tau_rw), data)
+        thr.append({"tau": tau, "tau_rw": tau_rw, **{k: round(m[k], 4) for k in METRICS}})
     write_csv(os.path.join(RES, "taskA_thresholds.csv"), thr)
 
     # ------------------------------------------------------------ plots

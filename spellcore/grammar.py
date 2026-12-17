@@ -13,6 +13,13 @@ Error categories supported
 
 Domain hook: `profile.article_sound(word)` lets a domain profile override how
 the first sound of a word is determined (initialisms such as MRI, HTTP, URL).
+
+Rule confidences (0.90 / 0.80 / 0.65 / 0.30) are fixed, hand-set reliabilities, not
+learned probabilities: high for patterns that are almost never valid English
+("could of", "a apple"), lower for determiner+noun agreement (0.65) because it depends on
+the POS tagger getting noun-vs-verb right, which fails on domain text (see failures S10,
+S02 in the report). They are compared with the same tau as spelling edits, so at the
+healthcare tau = 0.70 the 0.65 agreement rule only SUGGESTS.
 """
 import nltk
 
@@ -73,15 +80,23 @@ class GrammarChecker:
         self.enabled = set(enabled)
 
     def check(self, tokens, results, profile=None):
+        """Run the rules over the SPELL-CORRECTED tokens and return a list of edits
+        {idx, replacement, rule, message, confidence}; checker.check() applies them.
+
+        Grammar runs after spelling so that e.g. "an aple" is judged on "apple".
+        Punctuation is dropped before tagging; idxs maps positions in the word sequence
+        back to token indices so edits land on the right token.
+        """
         words = [r["suggestion"] for r in results]
         idxs = [i for i, w in enumerate(words) if w and (w[0].isalnum() or w[0] == "`")]
         seq = [words[i] for i in idxs]
         if not seq:
             return []
-        tags = [t for _, t in nltk.pos_tag(seq)]
+        tags = [t for _, t in nltk.pos_tag(seq)]  # Penn Treebank tags (VBZ, VBP, NN, NNS, ...)
         edits = []
 
         def add(k, repl, rule, msg, conf):
+            # record an edit for word k; no-op edits are dropped (REP is a flag, so it is kept)
             gi = idxs[k]
             if repl.lower() != words[gi].lower() or rule == "REP":
                 edits.append({"idx": gi, "replacement": match_case(words[gi], repl), "rule": rule,
@@ -110,6 +125,7 @@ class GrammarChecker:
             # ---------------- SVA (pronoun subject)
             if "SVA" in self.enabled and nxt and k + 1 < len(seq):
                 nt, nl = tags[k + 1], nxt.lower()
+                # "if he were", "I wish she were": subjunctive, so 'were' is correct there
                 if lw in SUBJ_3SG and prev not in ("if", "wish", "that", "as"):
                     if nl == "were":
                         add(k + 1, "was", "SVA", f"SVA: '{w}' takes singular 'was'", 0.80)
@@ -127,13 +143,16 @@ class GrammarChecker:
                     elif nt == "VBZ" and nl not in ("is", "was"):
                         add(k + 1, to_base(nxt), "SVA", f"SVA: plural subject '{w}' takes base form", 0.80)
                 # ---------------- SVA (determiner + noun subject)
+                # Only the noun directly before the verb is checked ("The patient have"); a
+                # dependency parse would be needed for long subjects ("The results of the test is").
                 elif tags[k] in ("NN", "NNS") and prev in SG_DETS | {"these", "those", "all", "many", "both"}:
                     if tags[k] == "NN" and prev not in ("these", "those", "all", "many", "both"):
                         if nt == "VBP" and nl not in MODALS:
                             add(k + 1, to_3sg(nxt), "SVA", f"SVA: singular subject '{w}'", 0.65)
                     elif tags[k] == "NNS" and nt == "VBZ":
                         add(k + 1, to_base(nxt), "SVA", f"SVA: plural subject '{w}'", 0.65)
-            # ---------------- REP
+            # ---------------- REP  ("had had" and "that that" can be grammatical, so excluded;
+            # confidence 0.30 keeps it below any tau, i.e. always a suggestion only)
             if "REP" in self.enabled and nxt and lw == nxt.lower() and lw.isalpha() and lw not in ("had", "that"):
                 add(k + 1, nxt, "REP", f"REP: repeated word '{nxt}' (consider deleting)", 0.30)
         return edits

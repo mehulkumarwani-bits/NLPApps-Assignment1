@@ -244,6 +244,7 @@ cache statistics match the local build (73,754 lexicon entries; 3,472,272 tokens
 {img('screenshots/lab_03_app_running.png', '90%', 'L3 – <code>python app.py</code> serving the application in the lab.')}
 {img('screenshots/lab_04_browser_healthcare.png', '90%', 'L4 – The web UI in the lab browser: healthcare text auto-detected, τ raised to 0.70 by the risk policy, hypertention→hypertension and does→dose applied, “have” left as a suggestion.')}
 {img('screenshots/lab_05_browser_software.png', '90%', 'L5 – Software text: npm, dev, HTTP and URL protected; “left pain” is not corrected (failure case S03, Section 6.7).')}
+{img('screenshots/lab_07_candidate_ranking.png', '90%', 'L7 – Candidate-ranking panel in the lab for <i>acress</i>: P(x|w), context log-probability, score and posterior per candidate. <i>across</i> wins with 0.526 and <i>actress</i> is ranked 8th (0.008) – failure case A24 (Section 5.6) reproduced in the lab.')}
 {img('screenshots/lab_06_terminal_log.png', '90%', 'L6 – Lab terminal: ORIGINAL / CORRECTED text with candidate posteriors for the healthcare, software and general examples (identical to the local run).')}
 """)
 

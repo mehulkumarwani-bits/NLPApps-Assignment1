@@ -544,9 +544,9 @@ which both our strategies miss). It misses “The patient have” (H02) and “h
 to” (S07), a style rule misfiring on a configuration instruction. The spelling libraries check no grammar at all.</li>
 <li><b>Unnecessary corrections:</b> LanguageTool’s false-correction rate is close to our Strategy 1; 5 of its
 12 unnecessary edits are
-capitalisation only (po → PO, npm → NPM, eslint → ESLint), arguably harmless. Of the domain real-word errors, only Grammarly
-fixes <i>does → dose</i> (H03); no product proposes <i>pain → pane</i> (S03), and none of the automatic products finds
-<i>patience → patients</i>.</li>
+capitalisation only (po → PO, npm → NPM, eslint → ESLint), arguably harmless. Of the domain real-word errors, Grammarly is the only existing product that
+fixes <i>does → dose</i> (H03), which our Strategy 2 also fixes; only our Strategy 2 restores <i>patience → patients</i> (H08)
+(Grammarly changes it to <i>patient was</i>), and no system, ours included, proposes <i>pain → pane</i> (S03).</li>
 <li><b>Grammarly</b> (run by hand, every suggestion accepted) is the strongest <i>corrector</i> but rewrites the most:
 it fixes all five agreement errors (<i>The patient have</i>, <i>She have … her sats is</i>, <i>The function return</i>,
 <i>The tests passes</i>). Our Strategy 2 applies one of them (<i>She have</i>), holds two back as suggestions under the healthcare threshold

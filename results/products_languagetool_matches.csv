@@ -1,0 +1,29 @@
+sentence,flagged_text,rule_id,category,top_replacement
+Pt c/o SOB and was started on furosemide 40 mg po bid.,po,MORFOLOGIK_RULE_EN_US,TYPOS,PO
+The patient have a hx of hypertention and diabetis.,hx,MORFOLOGIK_RULE_EN_US,TYPOS,he
+The patient have a hx of hypertention and diabetis.,hypertention,MORFOLOGIK_RULE_EN_US,TYPOS,hypertension
+The patient have a hx of hypertention and diabetis.,diabetis,MORFOLOGIK_RULE_EN_US,TYPOS,diabetes
+An MRI of the knee was ordered and an ECG was normal., and,COMMA_COMPOUND_SENTENCE_2,PUNCTUATION,", and"
+The pateint was given paracetamol for the feaver.,pateint,MORFOLOGIK_RULE_EN_US,TYPOS,patent
+The pateint was given paracetamol for the feaver.,feaver,MORFOLOGIK_RULE_EN_US,TYPOS,fever
+Hold metformin and start insluin 10 units qhs.,insluin,MORFOLOGIK_RULE_EN_US,TYPOS,insulin
+Hold metformin and start insluin 10 units qhs.,qhs,MORFOLOGIK_RULE_EN_US,TYPOS,NHS
+Vitals remained stable and the patient went home on day four., and,COMMA_COMPOUND_SENTENCE_2,PUNCTUATION,", and"
+Continue atorvastin 40 mg qhs and recheck the lipids.,atorvastin,MORFOLOGIK_RULE_EN_US,TYPOS,atorvastatin
+Continue atorvastin 40 mg qhs and recheck the lipids.,qhs,MORFOLOGIK_RULE_EN_US,TYPOS,NHS
+She have dyspnea on exertion and her sats is low.,have,HE_VERB_AGR,GRAMMAR,has
+She have dyspnea on exertion and her sats is low.,dyspnea,MORFOLOGIK_RULE_EN_US,TYPOS,dyspneal
+She have dyspnea on exertion and her sats is low.,sats,MORFOLOGIK_RULE_EN_US,TYPOS,SATs
+Run npm install and then start the dev server on localhost.,npm,MORFOLOGIK_RULE_EN_US,TYPOS,NPM
+The function return a JSON object when the requst succeeds.,requst,MORFOLOGIK_RULE_EN_US,TYPOS,request
+Use kubectl to apply the config and check the pods.,kubectl,MORFOLOGIK_RULE_EN_US,TYPOS,subject
+The cahce stores the reslt of each query.,cahce,MORFOLOGIK_RULE_EN_US,TYPOS,cache
+The cahce stores the reslt of each query.,reslt,MORFOLOGIK_RULE_EN_US,TYPOS,result
+Set the flag to false to disable async loading.,to false to,TOO_ADJECTIVE_TO,GRAMMAR,too false to
+The tests passes after we refactored the parser and updated the depedencies.,passes,AGREEMENT_SENT_START,GRAMMAR,pass
+The tests passes after we refactored the parser and updated the depedencies.,depedencies,MORFOLOGIK_RULE_EN_US,TYPOS,dependencies
+Deploy the image with kubernets and monitor the logs.,kubernets,MORFOLOGIK_RULE_EN_US,TYPOS,Kubernetes
+Start prednisolone 5 mg po daily for the flare.,po,MORFOLOGIK_RULE_EN_US,TYPOS,PO
+Switch the omeprazole to esomeprazole 20 mg daily.,esomeprazole,MORFOLOGIK_RULE_EN_US,TYPOS,omeprazole
+Restart dockerd after you change the daemon settings.,dockerd,MORFOLOGIK_RULE_EN_US,TYPOS,docked
+Run eslint on the changed files before you push.,eslint,MORFOLOGIK_RULE_EN_US,TYPOS,ESLint

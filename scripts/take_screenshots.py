@@ -25,8 +25,14 @@ def run(page, text, domain="auto", tau=0.5, click=None, shot=None, extra=None):
     page.wait_for_function("document.querySelector('#meta').textContent.includes('domain')")
     time.sleep(0.4)
     if click:
-        page.click(f"#annotated .tok[data-idx]:has-text('{click}')")
-        time.sleep(0.3)
+        # only flagged tokens are clickable; if the word was not flagged (e.g. "pain" under the
+        # software profile after the leakage fix) take the screenshot without a selection
+        loc = page.locator(f"#annotated .tok[data-idx]:has-text('{click}')")
+        if loc.count():
+            loc.first.click()
+            time.sleep(0.3)
+        else:
+            print(f"  note: '{click}' not flagged - no token selected")
     if extra:
         extra(page)
         time.sleep(0.3)
@@ -71,8 +77,11 @@ def main():
         run(page, hc, "healthcare", 0.5, click="have", shot="11_healthcare_threshold_suggest_only.png")
         run(page, "The plane landed after a long fligt. The dog wagged it's tail happily.", "general", 0.5,
             click="fligt", shot="12_failure_case_fligt.png")
-        run(page, "The developer complained of left pain after typing.", "software", 0.5, click="pain",
-            shot="13_failure_case_domain_overtrust.png")
+        # Failure case (evaluation sentence H13): a valid drug missing from the lexicon is "repaired"
+        # into a listed look-alike drug with posterior 0.74 - above the healthcare tau of 0.70.
+        # (The earlier "left pain -> pane" over-trust case disappeared once the leaked corpus line was removed.)
+        run(page, "Start prednisolone 5 mg po daily for the flare.", "healthcare", 0.5, click="prednis",
+            shot="13_failure_case_drug_lookalike.png")
         b.close()
 
 

@@ -14,5 +14,8 @@ matplotlib>=3.7
 pandas>=2.0
 jupyter
 nbconvert
-# Optional - only for regenerating screenshots
+# Optional - only for regenerating screenshots / PDFs (then: playwright install chromium)
 playwright>=1.40
+# Optional - Task B evaluation extras (scripts skip them gracefully if missing)
+sentence-transformers>=2.2   # MiniLM embedding similarity (spellcore/semantic.py); pulls PyTorch
+language_tool_python>=2.8    # runs LanguageTool locally for the product comparison; needs Java >= 17

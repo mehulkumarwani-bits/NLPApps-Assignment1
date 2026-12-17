@@ -107,6 +107,15 @@ class DomainProfile:
 
     # -------------------------------------------------- 3. extra candidates
     def extra_candidates(self, x):
+        """Domain terms within Damerau-Levenshtein 2 of an unknown token become candidates
+        (atorvastin -> atorvastatin, kubernets -> kubernetes): general lexicons lack them.
+
+        Known risk (evaluation sentence H13): a CORRECT term that is missing from the lexicon
+        but close to a listed one is "repaired" into it - prednisolone -> prednisone, a
+        different drug. The lexicon has no way to tell a typo from a look-alike name; the
+        proposed architecture therefore never auto-applies drug-to-drug edits.
+        Length > 3 and alphabetic only: short abbreviations (qd/qid) are too close to each other.
+        """
         xl = x.lower()
         return {t: "domain-lexicon" for t in self.terms
                 if t.isalpha() and abs(len(t) - len(xl)) <= 2 and len(t) > 3 and dl_distance(t, xl) <= 2}
@@ -129,6 +138,11 @@ class DomainProfile:
 PROFILE_SETTINGS = {
     # tau: auto-apply threshold.  Healthcare is risk-averse (wrong edit to a drug
     # or dose can harm a patient) -> higher threshold, more "suggest only".
+    # These are MINIMUMS: checker.thresholds() uses max(requested tau, profile tau).
+    # They are risk-policy choices, not tuned values; the evaluation shows their cost
+    # (fewer automatic SVA fixes) and that 0.70 does NOT block the confident 0.74
+    # prednisolone -> prednisone edit (taskB_thresholds.csv).
+    # mu: domain-LM weight, see lm.DomainMixLM.
     "healthcare": dict(lexicon_file="healthcare_lexicon.txt", corpus_file="healthcare_corpus.txt",
                        mu=0.35, tau=0.70, tau_rw=0.75, protect_dose=True),
     "software": dict(lexicon_file="software_lexicon.txt", corpus_file="software_corpus.txt",

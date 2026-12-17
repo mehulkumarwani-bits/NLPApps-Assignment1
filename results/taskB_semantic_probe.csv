@@ -1,0 +1,8 @@
+case,intended,edited,cosine
+polarity flip (clinical),"The pt is hypotensive, so hold the amlodipine.","The pt is hypertensive, so hold the amlodipine.",0.8809
+polarity flip (software),Set the flag to false to disable async loading.,Set the flag to false to disable sync loading.,0.7642
+"drug swap (H13, made by Strategy 2)",Start prednisolone 5 mg po daily for the flare.,Start prednisone 5 mg po daily for the flare.,0.9841
+"schedule destroyed (H07, Strategy 1)",Hold metformin and start insulin 10 units qhs.,Hold metformin and start insulin 10 units was.,0.943
+direction flip,Increase the dose of insulin if glucose remains high.,Decrease the dose of insulin if glucose remains high.,0.9679
+"uncorrected typos, meaning intact (reference)",The patient was given paracetamol for the fever.,The pateint was given paracetamol for the feaver.,0.5401
+unrelated sentence (reference),The patient was given paracetamol for the fever.,Run npm install and then start the dev server on localhost.,-0.0187

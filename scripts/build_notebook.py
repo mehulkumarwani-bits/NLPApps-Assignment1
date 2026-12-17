@@ -42,6 +42,7 @@ cells = [
     md("### 1.8 Grammar checker (Task B)"), show_src("spellcore/grammar.py"),
     md("### 1.9 Domain-adaptive components and domain identification (Task B)"), show_src("spellcore/domain.py"),
     md("### 1.10 Metrics"), show_src("spellcore/metrics.py"),
+    md("### 1.10b Embedding similarity (optional, evaluation only)"), show_src("spellcore/semantic.py"),
     md("### 1.11 Pipelines"), show_src("spellcore/pipeline.py"),
     md("### 1.12 Flask backend"), show_src("app.py"),
     md("### 1.13 Frontend (HTML / JavaScript)"),
@@ -86,8 +87,9 @@ cells = [
     md("### Per-sentence outputs and failure cases"),
     code("pd.read_csv('results/taskA_per_sentence.csv')[['id','category','original','Baseline_output','Proposed_output','Proposed_exact']]"),
     code("pd.read_csv('results/taskA_failures.csv')"),
-    md("## 7. Task B - domain-adaptive spelling + grammar\n### Dataset (12 healthcare + 12 software)"),
-    code("B = pd.read_csv('data/taskB_eval.csv'); B"),
+    md("## 7. Task B - domain-adaptive spelling + grammar\n### Dataset\n"
+       "No domain-corpus line shares a word 4-gram with any evaluation sentence (checked in `make_datasets.py`)."),
+    code("B = pd.read_csv('data/taskB_eval.csv'); print(B.domain.value_counts().to_dict(), '| error tokens:', B.n_errors.sum()); B"),
     code("s1, s2h, s2s = pipeline.strategy1(), pipeline.strategy2('healthcare'), pipeline.strategy2('software')\n"
          "for _, row in B.iterrows():\n    s2 = s2h if row.domain=='healthcare' else s2s\n"
          "    print(row.id, row.original)\n    print('     S1:', s1.check(row.original)['corrected'])\n"
@@ -95,6 +97,9 @@ cells = [
     md("### Strategy 1 vs Strategy 2 (and automatic domain identification)"),
     code("!python scripts/evaluate_task_b.py > /dev/null\npd.read_csv('results/taskB_metrics.csv')"),
     code("Image('results/taskB_strategies.png')"),
+    md("### Embedding similarity probe (MiniLM): does cosine notice meaning-changing edits?"),
+    code("pd.read_csv('results/taskB_semantic_probe.csv') if os.path.exists('results/taskB_semantic_probe.csv') else 'sentence-transformers not installed'"),
+    md("### Choice of mu on the dev set (note: every mu >= 0.1 ties - the dev set cannot pick a value)"),
     code("pd.read_csv('results/taskB_dev_mu.csv')"),
     md("### Confidence-threshold analysis"),
     code("pd.read_csv('results/taskB_thresholds.csv')"),
@@ -108,6 +113,8 @@ cells = [
     md("## 8. Existing products on the common subset"),
     code("!python scripts/evaluate_products.py > /dev/null\npd.read_csv('results/products_comparison.csv')"),
     code("pd.read_csv('results/products_per_sentence.csv')"),
+    md("### LanguageTool matches (rule id, category, top replacement)"),
+    code("pd.read_csv('results/products_languagetool_matches.csv') if os.path.exists('results/products_languagetool_matches.csv') else 'LanguageTool not available'"),
     md("## 9. Web application smoke test (Flask test client)"),
     code("import app as webapp\nc = webapp.app.test_client()\n"
          "r = c.post('/api/check', json={'text': 'Increase the does of insulin. Run npm install.', 'domain': 'auto', 'tau': 0.5})\n"

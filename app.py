@@ -35,18 +35,25 @@ C = {"red": "\033[91m", "green": "\033[92m", "yellow": "\033[93m", "blue": "\033
 
 
 def get_checker(domain, tau, grammar):
+    """Return a (cached) checker for one (domain, tau, grammar) combination.
+
+    Thresholds work exactly as in the evaluation scripts:
+      * tau comes from the UI slider; real-word edits need max(tau, 0.6) (Config default).
+      * A domain profile carries its own MINIMUM thresholds from domain.PROFILE_SETTINGS
+        (healthcare 0.70 / 0.75, software 0.55 / 0.65). IntelligentSpellChecker.thresholds()
+        applies max(slider, profile minimum), so the slider can make a domain stricter
+        but never looser than its risk policy. The effective values are returned in
+        res["thresholds"] and shown in the UI.
+    Building a checker loads the LM (~seconds), so instances are cached per key.
+    """
     key = (domain, tau, grammar)
     if key not in _checkers:
-        cfg = Config(grammar=grammar, tau=tau, tau_rw=max(tau, 0.6) if domain == "general" else tau + 0.05)
-        prof = None if domain == "general" else make_profile(domain, tau=None, tau_rw=None)
-        if prof is not None:
-            # domain risk policy: never go below the domain's own minimum threshold
-            prof.tau = {"healthcare": 0.70, "software": 0.55}[domain]
-            prof.tau_rw = prof.tau + 0.05
+        cfg = Config(grammar=grammar, tau=tau, tau_rw=max(tau, 0.6))
+        prof = None if domain == "general" else make_profile(domain)
         _checkers[key] = IntelligentSpellChecker(cfg, domain_profile=prof,
                                                  grammar_checker=GrammarChecker() if grammar else None)
     chk = _checkers[key]
-    chk.user_dict |= USER_DICT
+    chk.user_dict |= USER_DICT  # words added via /api/dictionary apply to every checker
     return chk
 
 

@@ -1,0 +1,8 @@
+# Store text files with LF endings. Python's csv module writes CRLF, so without
+# this every re-run of the experiment scripts would show whole-file diffs.
+* text=auto eol=lf
+*.png binary
+*.pdf binary
+*.docx binary
+*.dic text eol=lf
+*.aff text eol=lf

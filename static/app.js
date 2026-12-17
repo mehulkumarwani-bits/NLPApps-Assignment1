@@ -4,12 +4,18 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
 let RES = null;          // last /api/check response
-let DEC = {};            // idx -> {action, chosen}
+// DEC: the user's decision per flagged token, idx -> {action, original, chosen}
+//   action: "auto"     correction applied by the server (tau reached), not yet reviewed
+//           "pending"  suggestion / flag below tau - original kept until the user acts
+//           "accepted" | "rejected" (also used for "add to dictionary") | "selected" (another candidate)
+let DEC = {};
 let SEL = null;          // selected token idx
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
 const flaggedStatus = (t) => ["corrected", "suggested", "flagged"].includes(t.status);
 
+// CSS class -> highlight colour (style.css): red non-word, blue real-word, green grammar,
+// amber "uncertain" (suggested / flagged, original kept), dotted underline = protected term.
 function cls(t) {
   if (t.status === "protected") return "protected";
   if (t.status !== "corrected") return "uncertain";
@@ -44,6 +50,8 @@ async function check() {
   }
 }
 
+// Rebuild the text from the ORIGINAL string and the token character offsets, so spacing
+// and punctuation are preserved exactly; only tokens whose chosen word differs are replaced.
 function finalText() {
   let out = "", last = 0;
   RES.tokens.forEach((t) => {
@@ -84,7 +92,9 @@ function render() {
   $("corr").classList.remove("muted");
   const n = Object.keys(DEC).length;
   const post = RES.domain_posterior ? " &middot; P(domain): " + Object.entries(RES.domain_posterior).map(([k, v]) => `${k} ${v}`).join(", ") : "";
-  $("meta").innerHTML = `domain: <span class="pill">${RES.domain}</span> &middot; &tau; = ${RES.thresholds.tau} (real-word ${RES.thresholds.tau_rw}) &middot; ${n} flagged token(s) &middot; ${RES.elapsed_ms} ms${post}`;
+  // The server returns the EFFECTIVE thresholds; a domain profile may have raised the slider value.
+  const raised = RES.thresholds.tau > +$("tau").value + 1e-9 ? ` <i>(raised from ${(+$("tau").value).toFixed(2)} by the ${RES.domain} risk policy)</i>` : "";
+  $("meta").innerHTML = `domain: <span class="pill">${RES.domain}</span> &middot; &tau; = ${RES.thresholds.tau}${raised} (real-word ${RES.thresholds.tau_rw}) &middot; ${n} flagged token(s) &middot; ${RES.elapsed_ms} ms${post}`;
   document.querySelectorAll("#annotated .tok[data-idx]").forEach((el) =>
     el.addEventListener("click", () => { SEL = +el.dataset.idx; render(); showDetail(SEL); }));
 }

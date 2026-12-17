@@ -200,9 +200,9 @@ sec.append("""
 (pure Python 3.9+; no GPU, no Java, no internet access at run time once resources are built). Two <i>optional</i> evaluation
 extras have extra needs: the embedding similarity (<code>sentence-transformers</code>, downloads MiniLM once) and the LanguageTool
 comparison (<code>language_tool_python</code>, needs Java ≥ 17; runs a local server). Both are skipped gracefully if missing.
-All results in this report were regenerated with <code>run_all.sh</code> on macOS (arm64), Python 3.13. <i>[Group: insert the Prayogshala screenshot(s)
-here – terminal running <code>python app.py</code> and the browser page – or, if the lab gave an error, the screenshot of
-the error, as required by the guidelines.]</i></div>
+The application was cloned, set up and run in the <b>BITS Prayogshala virtual lab</b> (Linux VM, Anaconda Python 3.13.9) –
+see Section 2.3. The evaluation results in this report were regenerated with <code>run_all.sh</code> on macOS (arm64),
+Python 3.13, because the optional extras above (Java for LanguageTool, PyTorch for MiniLM) were not installed in the lab.</div>
 <h3>2.1 Dependencies and language resources</h3>
 <table>
 <tr><th>Component</th><th>Library / resource</th><th>Role</th></tr>
@@ -228,6 +228,24 @@ python scripts/evaluate_task_a.py &amp;&amp; python scripts/evaluate_task_b.py
 python scripts/evaluate_products.py &amp;&amp; python scripts/probe_limitations.py
 python scripts/build_notebook.py       # re-creates the code+output notebook/HTML
 # or simply: bash run_all.sh</div>""")
+
+# Prayogshala run (screenshots taken by the group in the lab; the session URL in the
+# remote-desktop address bar is redacted, the lab host name, user and date stay visible).
+sec.append(f"""
+<h3>2.3 Execution in the BITS Prayogshala virtual lab</h3>
+<p>The repository was cloned in the lab (branch <code>review-fixes-lab-run</code>), the NLTK data and language resources
+were built with <code>scripts/build_resources.py</code> and the Flask app was started with <code>python app.py</code>.
+The first attempt ran <code>app.py</code> before <code>build_resources.py</code> and stopped with
+<code>LookupError: Resource 'brown' not found</code>: the app builds its cache on first use but does not download NLTK data,
+so the documented order (build resources first) matters. Every NLTK package downloaded without a proxy, and the
+cache statistics match the local build (73,754 lexicon entries; 3,472,272 tokens).</p>
+{img('screenshots/lab_01_clone_branch.png', '90%', 'L1 – Cloning the repository in the Prayogshala terminal; the checked-out branch is printed.')}
+{img('screenshots/lab_02_build_resources.png', '90%', 'L2 – <code>build_resources.py</code>: NLTK downloads and the lexicon / Metaphone / trigram cache built in the lab.')}
+{img('screenshots/lab_03_app_running.png', '90%', 'L3 – <code>python app.py</code> serving the application in the lab.')}
+{img('screenshots/lab_04_browser_healthcare.png', '90%', 'L4 – The web UI in the lab browser: healthcare text auto-detected, τ raised to 0.70 by the risk policy, hypertention→hypertension and does→dose applied, “have” left as a suggestion.')}
+{img('screenshots/lab_05_browser_software.png', '90%', 'L5 – Software text: npm, dev, HTTP and URL protected; “left pain” is not corrected (failure case S03, Section 6.7).')}
+{img('screenshots/lab_06_terminal_log.png', '90%', 'L6 – Lab terminal: ORIGINAL / CORRECTED text with candidate posteriors for the healthcare, software and general examples (identical to the local run).')}
+""")
 
 # ================================================================== 3. Task A design
 best = tun.iloc[0]

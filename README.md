@@ -65,7 +65,7 @@ product, accept its suggestions, and paste the result into `results/manual_produ
 ### 4. Headline results
 | | Correction acc. | False corr. rate | F1 (detection) |
 |---|---|---|---|
-| Task A baseline (dict + edit distance) | 61.4% | 3.9% | 0.667 |
+| Task A baseline (dict + edit distance) | 61.4% | 4.0% | 0.667 |
 | Task A proposed | **84.1%** | **0.0%** | **0.909** |
 
 | Task B (28 sentences, 19 error tokens) | Correction acc. | False corr. rate | Term preservation | Semantic preservation |
@@ -73,6 +73,9 @@ product, accept its suggestions, and paste the result into `results/manual_produ
 | Strategy 1 – general | 52.6% | 4.8% | 86.8% | 67.9% |
 | Strategy 2 – domain-adaptive | **73.7%** | **0.4%** | **98.1%** | **96.4%** |
 | LanguageTool (local, for reference) | 63.2% | 4.8% | 77.4% | 57.1% |
+| Grammarly (manual, for reference)\* | 68.4% | 2.8% | 88.7% | 78.6% |
+
+\* Token-aligned scoring counts the 7 sentences Grammarly re-punctuated or rephrased as unchanged; counted by hand it corrects 17/19 error tokens (89.5%) but also rewrites domain terms (dockerd → Docker, hx → history) and changes meaning in H08 (patients → patient). See report Section 7.3.
 
 With only 19 error tokens, one token ≈ 5 percentage points, so read only the large Strategy 1 → 2 gap as robust.
 The Task B domain corpora were cleaned of every line sharing a word 4-gram with an evaluation sentence

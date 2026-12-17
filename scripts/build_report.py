@@ -148,11 +148,11 @@ sec.append(f"""
 <h1 style="font-size:17pt;color:#257de0">Intelligent Spell Checker with Domain-Adaptive Grammar Correction</h1>
 <p class="sub" style="margin-top:30px">Technical Report</p>
 <table style="width:70%;margin:40px auto;font-size:10.5pt">
-<tr><th>Group number</th><td>&lt;Group No.&gt;</td></tr>
-<tr><th>Member 1 – Name / BITS ID</th><td>&lt;Name&gt; / &lt;ID&gt;</td></tr>
-<tr><th>Member 2 – Name / BITS ID</th><td>&lt;Name&gt; / &lt;ID&gt;</td></tr>
-<tr><th>Member 3 – Name / BITS ID</th><td>&lt;Name&gt; / &lt;ID&gt;</td></tr>
-<tr><th>Member 4 – Name / BITS ID</th><td>&lt;Name&gt; / &lt;ID&gt;</td></tr>
+<tr><th>Group number</th><td>57</td></tr>
+<tr><th>Member 1 – Name / BITS ID</th><td>MEHUL KUMAR WANI / 2025aa05133</td></tr>
+<tr><th>Member 2 – Name / BITS ID</th><td>S S RAMA KISHORE NAMALA / 2025aa05452</td></tr>
+<tr><th>Member 3 – Name / BITS ID</th><td>VED PRAKASH / 2025aa05979</td></tr>
+<tr><th>Member 4 – Name / BITS ID</th><td>AJAY KUMAR / 2024ab05288</td></tr>
 <tr><th>Contribution</th><td>Equal contribution by all members</td></tr>
 </table>
 <div class="kpi" style="width:85%;margin:30px auto">
@@ -244,8 +244,8 @@ cache statistics match the local build (73,754 lexicon entries; 3,472,272 tokens
 {img('screenshots/lab_03_app_running.png', '90%', 'L3 – <code>python app.py</code> serving the application in the lab.')}
 {img('screenshots/lab_04_browser_healthcare.png', '90%', 'L4 – The web UI in the lab browser: healthcare text auto-detected, τ raised to 0.70 by the risk policy, hypertention→hypertension and does→dose applied, “have” left as a suggestion.')}
 {img('screenshots/lab_05_browser_software.png', '90%', 'L5 – Software text: npm, dev, HTTP and URL protected; “left pain” is not corrected (failure case S03, Section 6.7).')}
-{img('screenshots/lab_07_candidate_ranking.png', '90%', 'L7 – Candidate-ranking panel in the lab for <i>acress</i>: P(x|w), context log-probability, score and posterior per candidate. <i>across</i> wins with 0.526 and <i>actress</i> is ranked 8th (0.008) – failure case A24 (Section 5.6) reproduced in the lab.')}
 {img('screenshots/lab_06_terminal_log.png', '90%', 'L6 – Lab terminal: ORIGINAL / CORRECTED text with candidate posteriors for the healthcare, software and general examples (identical to the local run).')}
+{img('screenshots/lab_07_candidate_ranking.png', '90%', 'L7 – Candidate-ranking panel in the lab for <i>acress</i>: P(x|w), context log-probability, score and posterior per candidate. <i>across</i> wins with 0.526 and <i>actress</i> is ranked 8th (0.008) – failure case A24 (Section 5.6) reproduced in the lab.')}
 """)
 
 # ================================================================== 3. Task A design
@@ -358,7 +358,9 @@ sec.append(f"""
 non-word errors (NW, {cats['NW']}), real-word contextual errors (RW, {cats['RW']}), multiple errors (MULTI, {cats['MULTI']}),
 ambiguous candidates (AMB, {cats['AMB']}), proper nouns / domain terminology (PN, {cats['PN']}) and correct sentences (OK, {cats['OK']}).
 Each row holds the original sentence, the expected correction (token-aligned 1:1), the category and an error note
-(insertion, deletion, substitution, transposition). A separate 24-sentence dev set was used only for tuning.</p>
+(insertion, deletion, substitution, transposition). All Task A sentences are general-domain English (the PN rows contain
+isolated names and terms, not domain text), so the file has no domain column. The domain-labelled data is the Task B set (Section 6.1).
+A separate 24-sentence dev set was used only for tuning.</p>
 <h3>5.2 Metric definitions (token level, word tokens only)</h3>
 <div class="formula">error token   : original ≠ expected          flagged : system corrected, suggested or flagged it
 TP = error ∧ flagged    FP = ¬error ∧ flagged    FN = error ∧ ¬flagged
@@ -638,7 +640,9 @@ if lt_rows is not None:
                + table(lt_rows, ["sentence", "flagged_text", "rule_id", "category", "top_replacement"]))
 if manual_tested:
     manual_note = (f"Manually tested and scored with the same metrics: {', '.join(manual_tested)} "
-                   "(outputs pasted into <code>results/manual_products_template.csv</code>).")
+                   "(outputs pasted into <code>results/manual_products_template.csv</code>). "
+                   "<b>Microsoft Word / Editor</b> was not tested: its column in the template is left empty, and "
+                   "<code>evaluate_products.py</code> scores it once it is filled in.")
 else:
     manual_note = ("<b>Grammarly</b> and <b>Microsoft Word / Editor</b> are proprietary cloud or desktop services with no local or "
                    "scriptable interface, so they were not run by our scripts. <code>results/manual_products_template.csv</code> lists the "
@@ -729,8 +733,23 @@ which both our strategies miss). It misses “The patient have” (H02) and “h
 to” (S07), a style rule misfiring on a configuration instruction. The spelling libraries check no grammar at all.</li>
 <li><b>Unnecessary corrections:</b> LanguageTool’s false-correction rate is close to our Strategy 1; {lt_case_only} of its
 {int(prod[prod['product'].str.startswith('LanguageTool')]['false_corrections'].iloc[0]) if has_lt else 0} unnecessary edits are
-capitalisation only (po → PO, npm → NPM, eslint → ESLint), arguably harmless. None of the products detects domain real-word
-errors such as <i>does → dose</i> or <i>patience → patients</i>.</li>
+capitalisation only (po → PO, npm → NPM, eslint → ESLint), arguably harmless. Of the domain real-word errors, Grammarly is the only existing product that
+fixes <i>does → dose</i> (H03), which our Strategy 2 also fixes; only our Strategy 2 restores <i>patience → patients</i> (H08)
+(Grammarly changes it to <i>patient was</i>), and no system, ours included, proposes <i>pain → pane</i> (S03).</li>
+<li><b>Grammarly</b> (run by hand, every suggestion accepted) is the strongest <i>corrector</i> but rewrites the most:
+it fixes all five agreement errors (<i>The patient have</i>, <i>She have … her sats is</i>, <i>The function return</i>,
+<i>The tests passes</i>). Our Strategy 2 applies one of them (<i>She have</i>), holds two back as suggestions under the healthcare threshold
+and misses two with the POS rules. LanguageTool catches two. It also leaves the initialism articles alone. On the other hand, it makes edits that change domain text:
+<i>hx → history</i> and <i>pt → patient</i> (meaning kept, but the protected abbreviation is gone), <i>po bid → PO BID</i>,
+<i>dockerd → Docker</i> (a different program), <i>envs for staging and prod → staging and prod environments</i>, and
+<i>The patience were → The patient was</i> (H08), which turns several patients into one. On H08 the semantic error is that
+singular/plural change, not the spelling. It adds a comma before “and” in four compound sentences and rephrases two more
+(<i>each query’s result</i>; <i>Switch omeprazole</i>). Scoring caveat: our metrics align tokens 1:1, so the
+{int(prod[prod['product'].str.startswith('Grammarly')]['unaligned'].iloc[0]) if prod['product'].str.startswith('Grammarly').any() else 0}
+sentences whose token count changed are scored as unchanged. That hides 4 genuine fixes (H12, S06) and the S12/H14 rewrites. Counted by hand,
+Grammarly corrects 17 of 19 error tokens (89.5%), more than our Strategy 2 (73.7%), at the price of 7 scored plus several
+unscored unnecessary edits. That is the trade-off this assignment is about: a general product maximises fluency, and a
+domain-adaptive checker gives up some corrections to leave specialised text and meaning intact.</li>
 </ul>
 <div class="box warn"><b>Functionality that could not be tested.</b> {manual_note}
 LanguageTool was run with its default rules only: its <i>Premium</i> (paid) rules, user dictionaries and the style/picky categories
@@ -808,16 +827,17 @@ evaluation measure. Domain lexicons and development corpora were written by the 
 doc = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><title>NLPA1 PS4 - Technical Report</title>
 <style>{CSS}</style></head><body>{''.join(sec)}</body></html>"""
 out = os.path.join(BASE, "NLPA1_PS4_Technical_Report.html")
-with open(out, "w") as f:
+with open(out, "w", encoding="utf-8") as f:
     f.write(doc)
 print("HTML written", out)
 
+import pathlib  # noqa: E402
 from playwright.sync_api import sync_playwright  # noqa: E402
 with sync_playwright() as p:
     chrome = "/usr/bin/google-chrome" if os.path.exists("/usr/bin/google-chrome") else None
     b = p.chromium.launch(executable_path=chrome, args=["--no-sandbox"])
     pg = b.new_page()
-    pg.goto("file://" + out)
+    pg.goto(pathlib.Path(out).as_uri())
     pg.pdf(path=out.replace(".html", ".pdf"), format="A4", print_background=True,
            display_header_footer=True, header_template="<span></span>",
            footer_template='<div style="font-size:8px;width:100%;text-align:center;color:#888">AIMLCZG519 Assignment 1 – PS4 · page <span class="pageNumber"></span> / <span class="totalPages"></span></div>',
